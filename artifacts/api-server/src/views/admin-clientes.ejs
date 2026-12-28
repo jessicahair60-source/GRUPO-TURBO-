@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <script src="/js/toast.js"></script>
+  <script src="/js/ajax-forms.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+    .adm-wrap{display:flex;min-height:100dvh}
+
+    /* sidebar */
+    .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh;overflow-y:auto}
+    .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+    .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+    .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff;line-height:1.1}
+    .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35);font-weight:400}
+    .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+    .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+    .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+    .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+    .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+    .adm-sidebar-footer{padding:.75rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+
+    /* main */
+    .adm-main{flex:1;min-width:0;padding:2rem;overflow-x:hidden}
+    .adm-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+    .adm-title{font-size:1.3rem;font-weight:700;color:#fff}
+    .adm-title span{color:#FF2D88}
+    .adm-subtitle{font-size:.78rem;color:rgba(255,255,255,.35);margin-top:.1rem}
+
+    /* ── Dashboard stats ── */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1.5rem}
+    .stat-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:.85rem;padding:.9rem 1rem;position:relative;overflow:hidden}
+    .stat-card-icon{position:absolute;top:.75rem;right:.85rem;font-size:1rem;opacity:.35}
+    .stat-num{font-size:1.55rem;font-weight:800;line-height:1;margin-bottom:.15rem}
+    .stat-lbl{font-size:.67rem;color:rgba(255,255,255,.38);font-weight:500}
+    .stat-sub{font-size:.63rem;color:rgba(255,255,255,.22);margin-top:.15rem}
+    .s-total   .stat-num{color:#fff}
+    .s-active  .stat-num{color:#22c55e}
+    .s-trial   .stat-num{color:#60a5fa}
+    .s-vencido .stat-num{color:#f59e0b}
+    .s-blocked .stat-num{color:#f87171}
+    .s-revenue .stat-num{font-size:1.15rem;color:#FF2D88}
+    .s-conv    .stat-num{color:#a78bfa}
+
+    /* filters bar */
+    .filters-bar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1.25rem}
+    .search-wrap{position:relative;flex:1;min-width:180px;max-width:340px}
+    .search-wrap i{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.3);font-size:.85rem}
+    .search-input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:.6rem;padding:.5rem .75rem .5rem 2.2rem;font-family:inherit;font-size:.8rem}
+    .search-input::placeholder{color:rgba(255,255,255,.25)}
+    .search-input:focus{outline:none;border-color:#FF2D88}
+    .filter-pills{display:flex;gap:.4rem;flex-wrap:wrap}
+    .filter-pill{padding:.3rem .75rem;border-radius:2rem;font-size:.73rem;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(255,255,255,.45);text-decoration:none;transition:all .15s}
+    .filter-pill:hover{border-color:rgba(255,79,163,.4);color:#FF2D88;background:rgba(255,79,163,.07)}
+    .filter-pill.active{background:rgba(255,79,163,.15);border-color:rgba(255,79,163,.5);color:#FF2D88}
+
+    /* client cards */
+    .clients-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem}
+    .cli-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:1rem;overflow:hidden;transition:border-color .2s}
+    .cli-card:hover{border-color:rgba(255,79,163,.3)}
+    .cli-card-head{display:flex;align-items:center;gap:.75rem;padding:1rem 1.1rem .75rem;border-bottom:1px solid rgba(255,255,255,.05)}
+    .cli-avatar{width:2.6rem;height:2.6rem;border-radius:.65rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:#fff;flex-shrink:0}
+    .cli-name{font-weight:600;font-size:.88rem;color:#fff;line-height:1.2}
+    .cli-email{font-size:.72rem;color:rgba(255,255,255,.35);margin-top:.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+    .cli-phone{font-size:.7rem;color:rgba(255,255,255,.28);margin-top:.05rem}
+    .cli-badge{margin-left:auto;flex-shrink:0}
+
+    /* badges */
+    .badge-status{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:2rem;font-size:.68rem;font-weight:600;white-space:nowrap}
+    .badge-active       {background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25)}
+    .badge-trial        {background:rgba(96,165,250,.12);color:#60a5fa;border:1px solid rgba(96,165,250,.25)}
+    .badge-trial_expired{background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .badge-vencido      {background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+    .badge-pending      {background:rgba(107,114,128,.12);color:#9ca3af;border:1px solid rgba(107,114,128,.2)}
+    .badge-suspended    {background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+    .badge-past_due     {background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+
+    /* card body */
+    .cli-body{padding:.75rem 1.1rem}
+    .cli-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.75rem}
+    .cli-stat{text-align:center;background:rgba(255,255,255,.03);border-radius:.5rem;padding:.5rem .25rem}
+    .cli-stat-num{font-size:1rem;font-weight:700;color:#fff;line-height:1}
+    .cli-stat-lbl{font-size:.62rem;color:rgba(255,255,255,.3);margin-top:.2rem}
+
+    .cli-meta{display:flex;flex-wrap:wrap;gap:.35rem .65rem;margin-bottom:.85rem}
+    .cli-meta-item{font-size:.7rem;color:rgba(255,255,255,.35);display:flex;align-items:center;gap:.28rem}
+    .cli-meta-item i{color:rgba(255,79,163,.5);font-size:.75rem}
+    .cli-meta-item.warn i{color:#f59e0b}
+    .cli-meta-item.danger i{color:#f87171}
+
+    /* trial progress bar */
+    .trial-bar-wrap{margin-bottom:.75rem}
+    .trial-bar-label{display:flex;justify-content:space-between;font-size:.67rem;color:rgba(255,255,255,.35);margin-bottom:.25rem}
+    .trial-bar-bg{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+    .trial-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+    .tbar-ok  {background:linear-gradient(90deg,#60a5fa,#3b82f6)}
+    .tbar-low {background:linear-gradient(90deg,#f59e0b,#d97706)}
+    .tbar-exp {background:linear-gradient(90deg,#f87171,#ef4444)}
+
+    .cli-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+    .act-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.28rem .65rem;border-radius:.4rem;font-size:.71rem;font-weight:600;cursor:pointer;border:1px solid;transition:opacity .15s;text-decoration:none;white-space:nowrap;font-family:inherit}
+    .act-btn:hover{opacity:.8}
+    .act-activate{background:rgba(34,197,94,.1);color:#22c55e;border-color:rgba(34,197,94,.3)}
+    .act-renew   {background:rgba(167,139,250,.1);color:#a78bfa;border-color:rgba(167,139,250,.3)}
+    .act-suspend {background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
+    .act-block   {background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.3)}
+    .act-cancel  {background:rgba(107,114,128,.1);color:#9ca3af;border-color:rgba(107,114,128,.25)}
+    .act-pwd     {background:rgba(96,165,250,.1);color:#60a5fa;border-color:rgba(96,165,250,.3)}
+    .act-del     {background:rgba(239,68,68,.06);color:#f87171;border-color:rgba(239,68,68,.2)}
+
+    /* empty state */
+    .empty-state{padding:3rem 1.5rem;text-align:center;color:rgba(255,255,255,.25);font-size:.85rem;grid-column:1/-1}
+    .empty-state i{font-size:2.5rem;margin-bottom:.75rem;display:block;color:rgba(255,79,163,.3)}
+
+    /* flash */
+    .flash-ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#4ade80;border-radius:.65rem;padding:.7rem 1rem;font-size:.82rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+    .flash-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171;border-radius:.65rem;padding:.7rem 1rem;font-size:.82rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+
+    /* modal */
+    .adm-modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;padding:1rem}
+    .adm-modal-backdrop.open{display:flex}
+    .adm-modal{background:#20150F;border:1px solid rgba(255,255,255,.1);border-radius:1rem;padding:1.75rem;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+    .adm-modal h6{font-weight:700;font-size:.95rem;color:#fff;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+    .adm-modal h6 i{color:#FF2D88}
+    .adm-form-label{font-size:.75rem;color:rgba(255,255,255,.45);margin-bottom:.3rem;display:block}
+    .adm-form-control{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:.6rem;padding:.6rem .85rem;font-family:inherit;font-size:.84rem;margin-bottom:.85rem;color-scheme:dark}
+    .adm-form-control:focus{outline:none;border-color:#FF2D88;box-shadow:0 0 0 3px rgba(255,79,163,.15)}
+    .adm-modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.25rem}
+    .adm-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1.1rem;border-radius:.55rem;font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;border:none}
+    .adm-btn-primary{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff}
+    .adm-btn-ghost{background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1)}
+    .btn-create{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:.78rem;font-weight:600;padding:.5rem 1rem;border-radius:.6rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}
+    .results-info{font-size:.75rem;color:rgba(255,255,255,.3);margin-left:auto}
+    .sec-div{font-size:.68rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:0 0 .85rem;display:flex;align-items:center;gap:.5rem}
+    .sec-div::before,.sec-div::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.07)}
+
+    @media(max-width:768px){
+      .adm-sidebar{display:none}
+      .adm-main{padding:1rem}
+      .clients-grid{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:repeat(2,1fr)}
+    }
+  </style>
+</head>
+<body>
+<div class="adm-wrap">
+
+  <!-- Sidebar -->
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-people-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Grupo<span style="color:#FF2D88">Turbo</span></div>
+        <div class="adm-brand-sub">Super Admin</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Painel</div>
+      <a class="adm-nav-item" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <div class="adm-nav-section">Clientes</div>
+      <a class="adm-nav-item active" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <button class="adm-nav-item" onclick="openModal('modalCreate')"><i class="bi bi-person-plus-fill"></i> Criar cliente</button>
+      <div class="adm-nav-section">Finanças</div>
+      <a class="adm-nav-item" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <div class="adm-nav-section">Sistema</div>
+      <a class="adm-nav-item" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item" href="/" target="_blank"><i class="bi bi-megaphone-fill" style="color:#FF2D88"></i> Página de vendas</a>
+      <a class="adm-nav-item" href="/dashboard"><i class="bi bi-box-arrow-right"></i> Ver o app</a>
+    </nav>
+    <div class="adm-sidebar-footer">
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="adm-nav-item" style="color:rgba(239,68,68,.7)"><i class="bi bi-power"></i> Sair do Admin</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="adm-main">
+    <div class="adm-topbar">
+      <div>
+        <div class="adm-title">Gestão de <span>Clientes</span></div>
+        <div class="adm-subtitle">Painel completo de clientes, trials e assinaturas</div>
+      </div>
+      <button class="btn-create" onclick="openModal('modalCreate')">
+        <i class="bi bi-plus-lg"></i> Novo cliente
+      </button>
+    </div>
+
+    <% if (flash) { %>
+    <div class="flash-ok" id="serverFlashOk"><i class="bi bi-check-circle-fill"></i> <%= flash %></div>
+    <% } %>
+    <% if (flashErr) { %>
+    <div class="flash-err" id="serverFlashErr"><i class="bi bi-exclamation-circle-fill"></i> <%= flashErr %></div>
+    <% } %>
+    <script>
+      (function() {
+        var params = new URLSearchParams(location.search);
+        var msg = params.get('msg'); var err = params.get('err');
+        if (msg && window.GTToast) { GTToast.success(decodeURIComponent(msg)); }
+        if (err && window.GTToast) { GTToast.error(decodeURIComponent(err)); }
+        if (msg || err) {
+          var url = new URL(location.href);
+          url.searchParams.delete('msg'); url.searchParams.delete('err');
+          history.replaceState({}, '', url.toString());
+        }
+        var okEl = document.getElementById('serverFlashOk');
+        var errEl = document.getElementById('serverFlashErr');
+        if (msg && okEl) okEl.style.display = 'none';
+        if (err && errEl) errEl.style.display = 'none';
+      })();
+    </script>
+
+    <%
+      var PLAN_PRICE_CLI = 99.90;
+      var allFilter = filter || 'all';
+      var searchQ   = (search || '').toLowerCase();
+
+      function statusBadge(s) {
+        var m = {
+          active:       ['badge-active',        'bi-check-circle-fill',          'Ativo'],
+          trial:        ['badge-trial',          'bi-hourglass-split',            'Trial'],
+          trial_expired:['badge-trial_expired',  'bi-hourglass',                  'Trial Expirado'],
+          vencido:      ['badge-vencido',         'bi-calendar-x-fill',            'Vencido'],
+          pending:      ['badge-pending',        'bi-clock-fill',                 'Pendente'],
+          suspended:    ['badge-suspended',      'bi-slash-circle',               'Bloqueado'],
+          past_due:     ['badge-past_due',       'bi-exclamation-triangle-fill',  'Atrasado'],
+        };
+        var info = m[s] || ['badge-pending', 'bi-clock', s];
+        return '<span class="badge-status ' + info[0] + '"><i class="bi ' + info[1] + '"></i> ' + info[2] + '</span>';
+      }
+
+      function fmtDate(d) {
+        if (!d) return '—';
+        var s = String(d);
+        return new Date(s.indexOf('T') === -1 ? s + 'T00:00:00Z' : s).toLocaleDateString('pt-BR');
+      }
+
+      function fmtDateShort(d) {
+        if (!d) return '—';
+        var s = String(d);
+        var dt = new Date(s.indexOf('T') === -1 ? s + 'T00:00:00Z' : s);
+        return dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'2-digit' });
+      }
+
+      function avatarLetter(name) { return (name || '?').charAt(0).toUpperCase(); }
+
+      function R(v) { return 'R$\u00a0' + Number(v).toFixed(2).replace('.',','); }
+
+      var filtered = tenants.filter(function(t) {
+        var matchStatus = allFilter === 'all' ||
+          (allFilter === 'active'         && t.displayStatus === 'active') ||
+          (allFilter === 'trial'          && t.displayStatus === 'trial') ||
+          (allFilter === 'trial_expired'  && t.displayStatus === 'trial_expired') ||
+          (allFilter === 'vencido'        && t.displayStatus === 'vencido') ||
+          (allFilter === 'suspended'      && t.subscription_status === 'suspended') ||
+          (allFilter === 'pending'        && t.subscription_status === 'pending');
+        var matchSearch = !searchQ ||
+          (t.name  && t.name.toLowerCase().indexOf(searchQ)  !== -1) ||
+          (t.email && t.email.toLowerCase().indexOf(searchQ) !== -1) ||
+          (t.phone && t.phone.toLowerCase().indexOf(searchQ) !== -1);
+        return matchStatus && matchSearch;
+      });
+    %>
+
+    <!-- ── Dashboard de métricas ── -->
+    <div class="sec-div"><i class="bi bi-speedometer2" style="color:#FF2D88"></i> Dashboard</div>
+    <div class="stats-grid">
+      <div class="stat-card s-total">
+        <i class="bi bi-people-fill stat-card-icon"></i>
+        <div class="stat-num"><%= stats.total %></div>
+        <div class="stat-lbl">Total de clientes</div>
+      </div>
+      <div class="stat-card s-trial">
+        <i class="bi bi-hourglass-split stat-card-icon" style="color:#60a5fa"></i>
+        <div class="stat-num"><%= stats.trial %></div>
+        <div class="stat-lbl">Em teste gratuito</div>
+        <% if (stats.trialExpired > 0) { %>
+        <div class="stat-sub"><%= stats.trialExpired %> expirado(s)</div>
+        <% } %>
+      </div>
+      <div class="stat-card s-active">
+        <i class="bi bi-check-circle-fill stat-card-icon" style="color:#22c55e"></i>
+        <div class="stat-num"><%= stats.active %></div>
+        <div class="stat-lbl">Assinaturas ativas</div>
+      </div>
+      <div class="stat-card s-vencido">
+        <i class="bi bi-calendar-x-fill stat-card-icon" style="color:#f59e0b"></i>
+        <div class="stat-num"><%= stats.vencido %></div>
+        <div class="stat-lbl">Vencidas</div>
+      </div>
+      <div class="stat-card s-blocked">
+        <i class="bi bi-slash-circle stat-card-icon" style="color:#f87171"></i>
+        <div class="stat-num"><%= stats.blocked %></div>
+        <div class="stat-lbl">Bloqueadas</div>
+      </div>
+      <div class="stat-card s-revenue">
+        <i class="bi bi-cash-stack stat-card-icon" style="color:#FF2D88"></i>
+        <div class="stat-num"><%= R(revenueMonthly) %></div>
+        <div class="stat-lbl">Receita mensal est.</div>
+        <div class="stat-sub">Anual: <%= R(revenueAnnual) %></div>
+      </div>
+      <div class="stat-card s-conv">
+        <i class="bi bi-arrow-up-right-circle-fill stat-card-icon" style="color:#a78bfa"></i>
+        <div class="stat-num"><%= conversionRate %>%</div>
+        <div class="stat-lbl">Taxa de conversão</div>
+        <div class="stat-sub">Trial → Assinatura</div>
+      </div>
+    </div>
+
+    <!-- ── Filtros e busca ── -->
+    <div class="sec-div"><i class="bi bi-people-fill" style="color:#FF2D88"></i> Clientes</div>
+    <form method="GET" action="/admin/clientes" id="filterForm">
+      <div class="filters-bar">
+        <div class="search-wrap">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" class="search-input" placeholder="Nome, e-mail ou telefone…"
+            value="<%= search %>" oninput="autoSubmit()" id="searchInput">
+        </div>
+        <div class="filter-pills">
+          <a href="/admin/clientes?filter=all&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'all' ? 'active' : '' %>">Todos (<%= stats.total %>)</a>
+          <a href="/admin/clientes?filter=active&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'active' ? 'active' : '' %>">Ativos (<%= stats.active %>)</a>
+          <a href="/admin/clientes?filter=trial&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'trial' ? 'active' : '' %>">Trial (<%= stats.trial %>)</a>
+          <% if (stats.trialExpired > 0) { %>
+          <a href="/admin/clientes?filter=trial_expired&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'trial_expired' ? 'active' : '' %>">Trial Expirado (<%= stats.trialExpired %>)</a>
+          <% } %>
+          <% if (stats.vencido > 0) { %>
+          <a href="/admin/clientes?filter=vencido&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'vencido' ? 'active' : '' %>">Vencidos (<%= stats.vencido %>)</a>
+          <% } %>
+          <% if (stats.blocked > 0) { %>
+          <a href="/admin/clientes?filter=suspended&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'suspended' ? 'active' : '' %>">Bloqueados (<%= stats.blocked %>)</a>
+          <% } %>
+          <% if (stats.pending > 0) { %>
+          <a href="/admin/clientes?filter=pending&q=<%= encodeURIComponent(search) %>"
+            class="filter-pill <%= allFilter === 'pending' ? 'active' : '' %>">Pendentes (<%= stats.pending %>)</a>
+          <% } %>
+        </div>
+        <span class="results-info"><%= filtered.length %> resultado<%= filtered.length !== 1 ? 's' : '' %></span>
+      </div>
+    </form>
+
+    <!-- Cards grid -->
+    <div class="clients-grid">
+      <% if (filtered.length === 0) { %>
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        Nenhum cliente encontrado.<br>
+        <% if (searchQ || allFilter !== 'all') { %>
+        <a href="/admin/clientes" style="color:#FF2D88;font-size:.8rem;margin-top:.5rem;display:inline-block">Limpar filtros</a>
+        <% } else { %>
+        Clique em "Novo cliente" para criar o primeiro.
+        <% } %>
+      </div>
+      <% } else { %>
+        <% filtered.forEach(function(t) {
+          var isActive    = t.subscription_status === 'active' && !t.subExpired;
+          var isBlocked   = t.subscription_status === 'suspended';
+          var isTrial     = t.subscription_status === 'trial';
+          var cadDate     = fmtDate(t.created_at);
+          var endDate     = fmtDate(t.subscription_ends_at);
+          var trialStart  = fmtDateShort(t.trial_started_at);
+          var trialEnd    = fmtDateShort(t.trialExpiresAt);
+
+          // Trial progress
+          var trialPct    = 0;
+          var trialBarCls = 'tbar-ok';
+          if (isTrial && t.trial_started_at) {
+            var elapsed = Date.now() - new Date(t.trial_started_at).getTime();
+            var total   = 24 * 3600000;
+            trialPct    = Math.min(100, Math.round((elapsed / total) * 100));
+            trialBarCls = trialPct > 85 ? 'tbar-exp' : trialPct > 60 ? 'tbar-low' : 'tbar-ok';
+          }
+          var dispUsed = t.trial_dispatches || 0;
+        %>
+        <div class="cli-card" id="card-<%= t.id %>">
+          <div class="cli-card-head">
+            <div class="cli-avatar"><%= avatarLetter(t.name) %></div>
+            <div style="min-width:0;flex:1">
+              <div class="cli-name"><%= t.name %></div>
+              <div class="cli-email" title="<%= t.email %>"><%= t.email %></div>
+              <% if (t.phone) { %><div class="cli-phone"><i class="bi bi-telephone" style="margin-right:.2rem"></i><%= t.phone %></div><% } %>
+            </div>
+            <div class="cli-badge"><%- statusBadge(t.displayStatus) %></div>
+          </div>
+
+          <div class="cli-body">
+
+            <!-- Trial progress bar (only for trial users) -->
+            <% if (isTrial && t.trial_started_at) { %>
+            <div class="trial-bar-wrap">
+              <div class="trial-bar-label">
+                <span>Teste usado: <%= dispUsed %>/5 envios</span>
+                <span><%= 100 - trialPct %>% do tempo restante</span>
+              </div>
+              <div class="trial-bar-bg">
+                <div class="trial-bar-fill <%= trialBarCls %>" style="width:<%= trialPct %>%"></div>
+              </div>
+            </div>
+            <% } %>
+
+            <!-- Stats -->
+            <div class="cli-stats">
+              <div class="cli-stat">
+                <div class="cli-stat-num"><%= t.groups %></div>
+                <div class="cli-stat-lbl">Grupos</div>
+              </div>
+              <div class="cli-stat">
+                <div class="cli-stat-num"><%= t.messages %></div>
+                <div class="cli-stat-lbl">Mensagens</div>
+              </div>
+              <div class="cli-stat">
+                <div class="cli-stat-num"><%= t.logs %></div>
+                <div class="cli-stat-lbl">Envios</div>
+              </div>
+            </div>
+
+            <!-- Meta -->
+            <div class="cli-meta">
+              <span class="cli-meta-item"><i class="bi bi-calendar-plus"></i> Cadastro: <%= cadDate %></span>
+              <% if (t.trial_started_at) { %>
+              <span class="cli-meta-item <%= t.trialExpired ? 'danger' : '' %>">
+                <i class="bi bi-hourglass-split"></i>
+                Trial: <%= trialStart %> → <%= trialEnd %>
+                <% if (t.trialExpired) { %><span style="color:#f87171;font-weight:600">(expirado)</span><% } %>
+              </span>
+              <% } else if (isTrial) { %>
+              <span class="cli-meta-item"><i class="bi bi-hourglass"></i> Trial: aguardando início</span>
+              <% } %>
+              <% if (t.subscription_ends_at) { %>
+              <span class="cli-meta-item <%= t.subExpired ? 'danger' : '' %>">
+                <i class="bi bi-calendar-check"></i> Assin.: <%= endDate %>
+                <% if (t.subExpired) { %><span style="color:#f87171;font-weight:600">(vencida)</span><% } %>
+              </span>
+              <% } %>
+              <span class="cli-meta-item"><i class="bi bi-hash"></i> ID: <%= t.id %></span>
+            </div>
+
+            <!-- Actions -->
+            <div class="cli-actions">
+              <% if (!isActive) { %>
+              <button class="act-btn act-activate"
+                onclick="openActivateModal(<%= t.id %>, '<%= t.name.replace(/'/g, "\\'") %>')">
+                <i class="bi bi-check-lg"></i> Ativar
+              </button>
+              <% } %>
+              <% if (isActive || t.subscription_ends_at) { %>
+              <button class="act-btn act-renew"
+                onclick="openExtendModal(<%= t.id %>, '<%= t.name.replace(/'/g, "\\'") %>', '<%= t.subscription_ends_at || '' %>')">
+                <i class="bi bi-calendar2-plus"></i> Renovar
+              </button>
+              <% } %>
+              <button class="act-btn act-pwd"
+                onclick="openResetModal(<%= t.id %>, '<%= t.name.replace(/'/g, "\\'") %>')">
+                <i class="bi bi-key-fill"></i> Senha
+              </button>
+              <% if (!isBlocked) { %>
+              <form method="POST" action="/admin/tenant/<%= t.id %>/block" style="display:contents"
+                data-confirm="Bloquear <%= t.name %>?">
+                <button type="submit" class="act-btn act-block"><i class="bi bi-slash-circle"></i> Bloquear</button>
+              </form>
+              <% } else { %>
+              <button class="act-btn act-activate"
+                onclick="openActivateModal(<%= t.id %>, '<%= t.name.replace(/'/g, "\\'") %>')">
+                <i class="bi bi-play-fill"></i> Desbloquear
+              </button>
+              <% } %>
+              <% if (isActive) { %>
+              <form method="POST" action="/admin/tenant/<%= t.id %>/cancel" style="display:contents"
+                data-confirm="Cancelar assinatura de <%= t.name %>?">
+                <button type="submit" class="act-btn act-cancel"><i class="bi bi-x-circle"></i> Cancelar</button>
+              </form>
+              <% } %>
+              <form method="POST" action="/admin/tenant/<%= t.id %>/delete" style="display:contents"
+                data-confirm="Excluir <%= t.name %>? Isso apaga TODOS os dados do cliente.">
+                <button type="submit" class="act-btn act-del"><i class="bi bi-trash3-fill"></i></button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+      <% } %>
+    </div>
+
+    <p style="font-size:.72rem;color:rgba(255,255,255,.2);margin-top:1.5rem;text-align:center">
+      Grupo Turbo Admin &mdash; Acesso restrito &mdash; Taxa de conversão: trial → ativo
+    </p>
+  </main>
+</div>
+
+<!-- Modal: Criar cliente -->
+<div class="adm-modal-backdrop" id="modalCreate">
+  <div class="adm-modal">
+    <h6><i class="bi bi-person-plus-fill"></i> Criar novo cliente</h6>
+    <form method="POST" action="/admin/tenant/create">
+      <label class="adm-form-label">Nome do salão / negócio</label>
+      <input type="text" name="name" class="adm-form-control" placeholder="Ex: Studio Beauty da Ana" required>
+      <label class="adm-form-label">Email</label>
+      <input type="email" name="email" class="adm-form-control" placeholder="cliente@email.com" required>
+      <label class="adm-form-label">Senha inicial</label>
+      <input type="text" name="password" class="adm-form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+      <div style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:-.4rem;margin-bottom:.85rem">
+        <i class="bi bi-info-circle me-1"></i>Conta criada como <strong>Ativa</strong>. Passe as credenciais para a cliente via WhatsApp.
+      </div>
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalCreate')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Criar conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Ativar / Desbloquear -->
+<div class="adm-modal-backdrop" id="modalActivate">
+  <div class="adm-modal">
+    <h6><i class="bi bi-check-circle-fill"></i> Ativar conta — <span id="activateClientName" style="color:#FF2D88"></span></h6>
+    <form method="POST" id="formActivate" action="">
+      <label class="adm-form-label">Data de vencimento da assinatura</label>
+      <input type="date" name="ends_at" id="activateDate" class="adm-form-control" required>
+      <div style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:-.4rem;margin-bottom:.85rem">
+        <i class="bi bi-info-circle me-1"></i>A conta será ativada como assinante até esta data. Todos os dados e configurações do Trial são preservados.
+      </div>
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalActivate')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Ativar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Renovar assinatura -->
+<div class="adm-modal-backdrop" id="modalExtend">
+  <div class="adm-modal">
+    <h6><i class="bi bi-calendar2-plus"></i> Renovar assinatura — <span id="extendClientName" style="color:#FF2D88"></span></h6>
+    <form method="POST" id="formExtend" action="">
+      <label class="adm-form-label">Nova data de vencimento</label>
+      <input type="date" name="ends_at" id="extendDate" class="adm-form-control" required>
+      <div style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:-.4rem;margin-bottom:.85rem">
+        <i class="bi bi-info-circle me-1"></i>A assinatura será renovada e a conta permanecerá ativa até a nova data.
+      </div>
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalExtend')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Renovar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Redefinir senha -->
+<div class="adm-modal-backdrop" id="modalResetPwd">
+  <div class="adm-modal">
+    <h6><i class="bi bi-key-fill"></i> Redefinir senha — <span id="resetClientName" style="color:#FF2D88"></span></h6>
+    <form method="POST" id="formResetPwd" action="">
+      <label class="adm-form-label">Nova senha</label>
+      <input type="text" name="password" class="adm-form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalResetPwd')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Salvar senha</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function openResetModal(tenantId, name) {
+  document.getElementById('resetClientName').textContent = name;
+  document.getElementById('formResetPwd').action = '/admin/tenant/' + tenantId + '/reset-password';
+  openModal('modalResetPwd');
+}
+function openActivateModal(tenantId, name) {
+  document.getElementById('activateClientName').textContent = name;
+  document.getElementById('formActivate').action = '/admin/tenant/' + tenantId + '/activate';
+  var d = new Date();
+  d.setMonth(d.getMonth() + 1);
+  document.getElementById('activateDate').value = d.toISOString().substring(0, 10);
+  openModal('modalActivate');
+}
+function openExtendModal(tenantId, name, currentEnd) {
+  document.getElementById('extendClientName').textContent = name;
+  document.getElementById('formExtend').action = '/admin/tenant/' + tenantId + '/extend';
+  var d = currentEnd ? new Date(currentEnd) : new Date();
+  if (!currentEnd || d < new Date()) d = new Date();
+  d.setMonth(d.getMonth() + 1);
+  document.getElementById('extendDate').value = d.toISOString().substring(0, 10);
+  openModal('modalExtend');
+}
+var searchTimer;
+function autoSubmit() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function() {
+    var q   = document.getElementById('searchInput').value;
+    var url = new URL(window.location.href);
+    url.searchParams.set('q', q);
+    window.location.href = url.toString();
+  }, 500);
+}
+</script>
+</body>
+</html>

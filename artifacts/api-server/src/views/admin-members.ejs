@@ -1,0 +1,447 @@
+<%
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Área de Membros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/custom.css">
+<script src="/js/toast.js"></script>
+<script src="/js/ajax-forms.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+  .adm-wrap{display:flex;min-height:100dvh}
+  .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh;overflow-y:auto}
+  .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+  .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+  .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff}
+  .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35)}
+  .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+  .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+  .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+  .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+  .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+  .adm-main{flex:1;min-width:0;padding:2rem;overflow-x:hidden}
+
+  .adm-section{margin-bottom:2rem}
+  .adm-section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem}
+  .adm-section-title{font-size:1rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:.4rem}
+  .adm-section-title i{color:#FF2D88}
+
+  .adm-btn{font-family:inherit;display:inline-flex;align-items:center;gap:.4rem;font-weight:700;font-size:.75rem;padding:.55rem .9rem;border-radius:.5rem;border:1px solid transparent;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+  .adm-btn-primary{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none}
+  .adm-btn-outline{background:rgba(255,255,255,.05);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.12)}
+  .adm-btn:hover{opacity:.88}
+  .adm-btn-sm{padding:.35rem .6rem;font-size:.7rem}
+
+  /* Categories table */
+  .cat-list{display:flex;flex-direction:column;gap:.5rem}
+  .cat-row{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:.75rem;padding:.75rem 1rem;display:flex;align-items:center;gap:.75rem;transition:border-color .15s}
+  .cat-row:hover{border-color:rgba(255,79,163,.25)}
+  .cat-drag{cursor:grab;color:rgba(255,255,255,.25);font-size:.9rem;flex-shrink:0}
+  .cat-drag:active{cursor:grabbing}
+  .cat-title{flex:1;font-size:.85rem;font-weight:600;color:#fff}
+  .cat-desc{font-size:.72rem;color:rgba(255,255,255,.4)}
+  .cat-actions{display:flex;gap:.35rem;flex-shrink:0}
+  .cat-row.dragging{opacity:.5}
+  .cat-row.drag-over{border-color:#FF2D88}
+
+  /* Module cards */
+  .mem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+  .mem-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:1rem;overflow:hidden;transition:transform .15s,border-color .15s}
+  .mem-card:hover{transform:translateY(-2px);border-color:rgba(255,79,163,.3)}
+  .mem-cover{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+  .mem-cover-placeholder{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,rgba(255,79,163,.1),rgba(139,92,246,.1));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.2);font-size:2rem}
+  .mem-body{padding:1rem}
+  .mem-title{font-size:.9rem;font-weight:700;color:#fff;margin-bottom:.3rem}
+  .mem-cat-badge{display:inline-block;font-size:.62rem;font-weight:600;padding:.15rem .5rem;border-radius:.3rem;background:rgba(255,79,163,.15);color:#FF2D88;border:1px solid rgba(255,79,163,.25);margin-bottom:.4rem}
+  .mem-desc{font-size:.75rem;color:rgba(255,255,255,.45);line-height:1.4;margin-bottom:.75rem}
+  .mem-meta{font-size:.65rem;color:rgba(255,255,255,.3);margin-bottom:.75rem}
+  .mem-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+  .drag-handle{cursor:grab;color:rgba(255,255,255,.3);font-size:.9rem;padding:0 .25rem}
+  .drag-handle:active{cursor:grabbing}
+  .mem-card.dragging{opacity:.5;transform:scale(.98)}
+  .mem-card.drag-over{border-color:#FF2D88}
+
+  .form-label{font-size:.75rem;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:.35rem;display:block}
+  .form-input{font-family:inherit;width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:.5rem;padding:.6rem .75rem;font-size:.8rem;color:#fff;outline:none;transition:border-color .15s}
+  .form-input:focus{border-color:#FF2D88}
+  .form-input option{background:#1a1a2e;color:#4A3325}
+  .form-textarea{min-height:80px;resize:vertical}
+  .form-group{margin-bottom:.9rem}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:1000;padding:1rem}
+  .modal-overlay.open{display:flex}
+  .modal-content{background:#20150F;border:1px solid rgba(255,255,255,.1);border-radius:1rem;padding:1.5rem;width:100%;max-width:480px;max-height:90dvh;overflow:auto}
+  .modal-header{font-size:1.05rem;font-weight:700;color:#fff;margin-bottom:1rem}
+  .flash{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:.6rem;padding:.6rem .9rem;font-size:.78rem;margin-bottom:1rem;display:flex;align-items:center;gap:.4rem}
+  .flash-ok{color:#4ade80}
+  .flash-err{color:#f87171}
+
+  @media(max-width:640px){
+    .adm-sidebar{display:none}
+    .adm-main{padding:1rem}
+    .mem-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="adm-wrap">
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-shield-lock-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Admin</div>
+        <div class="adm-brand-sub">Grupo Turbo</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Gerenciar</div>
+      <a class="adm-nav-item" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <a class="adm-nav-item" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <a class="adm-nav-item" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <a class="adm-nav-item" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item active" href="/admin/members"><i class="bi bi-collection-play-fill"></i> Área de Membros</a>
+    </nav>
+  </aside>
+
+  <main class="adm-main">
+
+    <% if (flash) { %>
+      <div class="flash flash-ok" id="serverFlashOk"><i class="bi bi-check-circle-fill"></i> <%= flash %></div>
+    <% } %>
+    <% if (flashErr) { %>
+      <div class="flash flash-err" id="serverFlashErr"><i class="bi bi-exclamation-circle-fill"></i> <%= flashErr %></div>
+    <% } %>
+    <script>
+      (function() {
+        var params = new URLSearchParams(location.search);
+        var msg = params.get('msg'); var err = params.get('err');
+        if (msg && window.GTToast) GTToast.success(decodeURIComponent(msg));
+        if (err && window.GTToast) GTToast.error(decodeURIComponent(err));
+        if (msg || err) {
+          var u = new URL(location.href);
+          u.searchParams.delete('msg'); u.searchParams.delete('err');
+          history.replaceState({}, '', u.toString());
+        }
+        var ok = document.getElementById('serverFlashOk');
+        var er = document.getElementById('serverFlashErr');
+        if (msg && ok) ok.style.display = 'none';
+        if (err && er) er.style.display = 'none';
+      })();
+    </script>
+
+    <!-- ── Guia visual de como funciona ── -->
+    <div style="background:linear-gradient(135deg,rgba(255,79,163,.08),rgba(139,92,246,.06));border:1px solid rgba(255,79,163,.2);border-radius:1rem;padding:1.25rem 1.5rem;margin-bottom:2rem">
+      <div style="font-size:.8rem;font-weight:700;color:#FF2D88;margin-bottom:.75rem;letter-spacing:.04em;text-transform:uppercase"><i class="bi bi-lightbulb-fill me-1"></i>Como subir suas aulas</div>
+      <div style="display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:160px">
+          <div style="width:1.75rem;height:1.75rem;border-radius:50%;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:#fff;flex-shrink:0">1</div>
+          <div style="font-size:.78rem;color:rgba(255,255,255,.7)"><strong style="color:#fff">Crie um Módulo</strong><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">Ex: "Módulo 1 — Introdução"</span></div>
+        </div>
+        <div style="color:rgba(255,255,255,.2);font-size:1.2rem;align-self:center">→</div>
+        <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:160px">
+          <div style="width:1.75rem;height:1.75rem;border-radius:50%;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:#fff;flex-shrink:0">2</div>
+          <div style="font-size:.78rem;color:rgba(255,255,255,.7)"><strong style="color:#fff">Clique em "Gerenciar Aulas"</strong><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">Botão rosa no cartão do módulo</span></div>
+        </div>
+        <div style="color:rgba(255,255,255,.2);font-size:1.2rem;align-self:center">→</div>
+        <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:160px">
+          <div style="width:1.75rem;height:1.75rem;border-radius:50%;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:#fff;flex-shrink:0">3</div>
+          <div style="font-size:.78rem;color:rgba(255,255,255,.7)"><strong style="color:#fff">Adicione as Aulas</strong><br><span style="font-size:.7rem;color:rgba(255,255,255,.4)">Link do YouTube ou upload de vídeo</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Categorias ── -->
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-tags-fill"></i> Categorias <span style="font-size:.65rem;font-weight:400;color:rgba(255,255,255,.3);margin-left:.3rem">(opcional — para organizar os módulos)</span></div>
+        <button class="adm-btn adm-btn-primary" onclick="openCatModal()">
+          <i class="bi bi-plus-lg"></i> Nova Categoria
+        </button>
+      </div>
+
+      <% if (!categories || categories.length === 0) { %>
+        <div style="padding:1.25rem;text-align:center;background:rgba(255,255,255,.02);border:1px dashed rgba(255,255,255,.1);border-radius:.75rem;font-size:.78rem;color:rgba(255,255,255,.3)">
+          Nenhuma categoria criada. Categorias ajudam a organizar os módulos em grupos temáticos.
+        </div>
+      <% } else { %>
+        <div class="cat-list" id="catList">
+          <% categories.forEach(function(cat) { %>
+          <div class="cat-row" data-id="<%= cat.id %>">
+            <span class="cat-drag"><i class="bi bi-grip-vertical"></i></span>
+            <div style="flex:1;min-width:0">
+              <div class="cat-title"><%= esc(cat.title) %></div>
+              <% if (cat.description) { %><div class="cat-desc"><%= esc(cat.description) %></div><% } %>
+            </div>
+            <div class="cat-actions">
+              <button class="adm-btn adm-btn-outline adm-btn-sm"
+                onclick="openEditCatModal(<%= cat.id %>, '<%= esc(cat.title) %>', '<%= esc(cat.description||'') %>')">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <form method="POST" action="/admin/members/categories/<%= cat.id %>/delete" style="display:inline"
+                data-confirm="Excluir categoria? Módulos ficarão sem categoria.">
+                <button class="adm-btn adm-btn-outline adm-btn-sm" type="submit">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- ── Módulos ── -->
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-collection-play-fill"></i> Módulos</div>
+        <button class="adm-btn adm-btn-primary" onclick="openModuleModal()">
+          <i class="bi bi-plus-lg"></i> Novo Módulo
+        </button>
+      </div>
+
+      <% if (!modules || modules.length === 0) { %>
+        <div style="text-align:center;padding:3rem 1.5rem;background:rgba(255,255,255,.02);border:2px dashed rgba(255,79,163,.2);border-radius:1rem">
+          <i class="bi bi-collection-play-fill" style="font-size:3rem;display:block;margin-bottom:1rem;color:rgba(255,79,163,.3)"></i>
+          <div style="font-size:1rem;font-weight:700;color:rgba(255,255,255,.7);margin-bottom:.5rem">Nenhum módulo ainda</div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.35);margin-bottom:1.25rem;line-height:1.5">Crie seu primeiro módulo e depois adicione aulas dentro dele.<br>Ex: "Módulo 1 — Introdução", "Módulo 2 — Avançado"</div>
+          <button class="adm-btn adm-btn-primary" onclick="openModuleModal()" style="font-size:.85rem;padding:.65rem 1.5rem">
+            <i class="bi bi-plus-lg"></i> Criar primeiro módulo
+          </button>
+        </div>
+      <% } else { %>
+        <div class="mem-grid" id="moduleGrid">
+          <% modules.forEach(function(m) {
+            var cat = categories ? categories.find(function(c){ return c.id === m.category_id; }) : null;
+          %>
+          <div class="mem-card" data-id="<%= m.id %>" draggable="true">
+            <% if (m.cover_image) { %>
+              <img class="mem-cover" src="/<%= m.cover_image %>" alt="<%= esc(m.title) %>">
+            <% } else { %>
+              <div class="mem-cover-placeholder"><i class="bi bi-collection-play"></i></div>
+            <% } %>
+            <div class="mem-body">
+              <div style="display:flex;align-items:flex-start;gap:.5rem;margin-bottom:.25rem">
+                <span class="drag-handle"><i class="bi bi-grip-vertical"></i></span>
+                <div style="flex:1;min-width:0">
+                  <% if (cat) { %><div class="mem-cat-badge"><%= esc(cat.title) %></div><% } %>
+                  <div class="mem-title"><%= esc(m.title) %></div>
+                </div>
+              </div>
+              <div class="mem-desc"><%= esc(m.description || 'Sem descrição.') %></div>
+              <div class="mem-meta"><i class="bi bi-play-circle"></i> <%= m.lesson_count || 0 %> aula(s)</div>
+              <div class="mem-actions">
+                <a class="adm-btn adm-btn-primary" href="/admin/members/<%= m.id %>/lessons" style="flex:1;justify-content:center">
+                  <i class="bi bi-play-circle-fill"></i> Gerenciar Aulas
+                </a>
+              </div>
+              <div class="mem-actions" style="margin-top:.4rem">
+                <button class="adm-btn adm-btn-outline adm-btn-sm" style="flex:1;justify-content:center"
+                  onclick="openEditModuleModal(<%= m.id %>, '<%= esc(m.title) %>', '<%= esc(m.description||'') %>', <%= m.category_id || 'null' %>)">
+                  <i class="bi bi-pencil"></i> Editar módulo
+                </button>
+                <form method="POST" action="/admin/members/<%= m.id %>/delete" style="display:inline"
+                  data-confirm="Excluir este módulo e TODAS as suas aulas?">
+                  <button class="adm-btn adm-btn-outline adm-btn-sm" type="submit" style="color:#f87171;border-color:rgba(248,113,113,.3)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Modal: Nova Categoria ── -->
+<div class="modal-overlay" id="catModal">
+  <div class="modal-content">
+    <div class="modal-header"><i class="bi bi-tag-fill" style="color:#FF2D88"></i> Nova Categoria</div>
+    <form method="POST" action="/admin/members/categories">
+      <div class="form-group">
+        <label class="form-label">Título *</label>
+        <input class="form-input" type="text" name="title" required placeholder="Ex: Primeiros Passos">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição (opcional)</label>
+        <textarea class="form-input form-textarea" name="description" placeholder="Breve descrição desta categoria..."></textarea>
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('catModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Criar Categoria</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Categoria ── -->
+<div class="modal-overlay" id="editCatModal">
+  <div class="modal-content">
+    <div class="modal-header"><i class="bi bi-tag-fill" style="color:#FF2D88"></i> Editar Categoria</div>
+    <form id="editCatForm" method="POST" action="">
+      <div class="form-group">
+        <label class="form-label">Título *</label>
+        <input class="form-input" type="text" name="title" id="editCatTitle" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-input form-textarea" name="description" id="editCatDesc"></textarea>
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('editCatModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Novo Módulo ── -->
+<div class="modal-overlay" id="moduleModal">
+  <div class="modal-content">
+    <div class="modal-header"><i class="bi bi-collection-play-fill" style="color:#FF2D88"></i> Novo Módulo</div>
+    <form method="POST" action="/admin/members" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Título *</label>
+        <input class="form-input" type="text" name="title" required placeholder="Ex: Módulo 1 — Introdução">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoria</label>
+        <select class="form-input" name="category_id">
+          <option value="">— Sem categoria —</option>
+          <% if (categories) { categories.forEach(function(c) { %>
+          <option value="<%= c.id %>"><%= esc(c.title) %></option>
+          <% }) } %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-input form-textarea" name="description" placeholder="O que será ensinado neste módulo..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capa do módulo</label>
+        <input class="form-input" type="file" name="cover" accept="image/*" style="padding:.35rem">
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('moduleModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Criar Módulo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Módulo ── -->
+<div class="modal-overlay" id="editModuleModal">
+  <div class="modal-content">
+    <div class="modal-header"><i class="bi bi-collection-play-fill" style="color:#FF2D88"></i> Editar Módulo</div>
+    <form id="editModuleForm" method="POST" action="" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Título *</label>
+        <input class="form-input" type="text" name="title" id="editModTitle" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoria</label>
+        <select class="form-input" name="category_id" id="editModCat">
+          <option value="">— Sem categoria —</option>
+          <% if (categories) { categories.forEach(function(c) { %>
+          <option value="<%= c.id %>"><%= esc(c.title) %></option>
+          <% }) } %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-input form-textarea" name="description" id="editModDesc"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nova capa (deixe em branco para manter)</label>
+        <input class="form-input" type="file" name="cover" accept="image/*" style="padding:.35rem">
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('editModuleModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function openCatModal() { document.getElementById('catModal').classList.add('open'); }
+function openEditCatModal(id, title, desc) {
+  document.getElementById('editCatForm').action = '/admin/members/categories/' + id + '/edit';
+  document.getElementById('editCatTitle').value = title;
+  document.getElementById('editCatDesc').value = desc;
+  document.getElementById('editCatModal').classList.add('open');
+}
+function openModuleModal() { document.getElementById('moduleModal').classList.add('open'); }
+function openEditModuleModal(id, title, desc, catId) {
+  document.getElementById('editModuleForm').action = '/admin/members/' + id + '/edit';
+  document.getElementById('editModTitle').value = title;
+  document.getElementById('editModDesc').value = desc;
+  var sel = document.getElementById('editModCat');
+  sel.value = catId ? String(catId) : '';
+  document.getElementById('editModuleModal').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(function(el) {
+  el.addEventListener('click', function(e){ if (e.target === el) el.classList.remove('open'); });
+});
+
+/* ── Drag & drop: categories ── */
+(function(){
+  var list = document.getElementById('catList');
+  if (!list) return;
+  var dragSrc = null;
+  function bindRow(row) {
+    row.addEventListener('dragstart', function(e){ dragSrc=row; row.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+    row.addEventListener('dragend', function(){ row.classList.remove('dragging'); list.querySelectorAll('.cat-row').forEach(function(r){ r.classList.remove('drag-over'); }); });
+    row.addEventListener('dragover', function(e){ e.preventDefault(); if (row!==dragSrc) row.classList.add('drag-over'); });
+    row.addEventListener('dragleave', function(){ row.classList.remove('drag-over'); });
+    row.addEventListener('drop', function(e){
+      e.preventDefault(); row.classList.remove('drag-over');
+      if (row===dragSrc) return;
+      var all = Array.from(list.querySelectorAll('.cat-row'));
+      var si = all.indexOf(dragSrc); var ti = all.indexOf(row);
+      if (si < ti) row.after(dragSrc); else row.before(dragSrc);
+      var newOrder = Array.from(list.querySelectorAll('.cat-row')).map(function(r){ return r.dataset.id; });
+      fetch('/admin/members/categories/reorder', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order:newOrder}) });
+    });
+  }
+  list.querySelectorAll('.cat-row[draggable],.cat-row').forEach(function(row){ row.setAttribute('draggable','true'); bindRow(row); });
+})();
+
+/* ── Drag & drop: modules ── */
+(function(){
+  var grid = document.getElementById('moduleGrid');
+  if (!grid) return;
+  var dragSrc = null;
+  grid.querySelectorAll('.mem-card').forEach(function(card){
+    card.addEventListener('dragstart', function(e){ dragSrc=card; card.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', card.dataset.id); });
+    card.addEventListener('dragend', function(){ card.classList.remove('dragging'); grid.querySelectorAll('.mem-card').forEach(function(c){ c.classList.remove('drag-over'); }); });
+    card.addEventListener('dragover', function(e){ e.preventDefault(); if (card!==dragSrc) card.classList.add('drag-over'); });
+    card.addEventListener('dragleave', function(){ card.classList.remove('drag-over'); });
+    card.addEventListener('drop', function(e){
+      e.preventDefault(); card.classList.remove('drag-over');
+      if (card===dragSrc) return;
+      var all = Array.from(grid.querySelectorAll('.mem-card'));
+      var si = all.indexOf(dragSrc); var ti = all.indexOf(card);
+      if (si < ti) card.after(dragSrc); else card.before(dragSrc);
+      var newOrder = Array.from(grid.querySelectorAll('.mem-card')).map(function(c){ return c.dataset.id; });
+      fetch('/admin/members/reorder', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order:newOrder}) });
+    });
+  });
+})();
+</script>
+</body>
+</html>

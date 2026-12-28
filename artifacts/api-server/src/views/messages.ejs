@@ -1,0 +1,631 @@
+<%
+function fmtTime(h, min) { return String(h).padStart(2,'0') + ':' + String(min||0).padStart(2,'0'); }
+function medialist(m) {
+  if (!m.media_paths) return [];
+  try { return JSON.parse(m.media_paths); } catch { return []; }
+}
+function isVideo(p) { return /\.(mp4|mov|avi|mkv|3gp)$/i.test(p); }
+function isAudio(p) { return /\.(ogg|mp3|wav|m4a|webm|oga)$/i.test(p); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function msgTitle(content) {
+  if (!content) return 'Sem conteúdo';
+  var t = content;
+  try { var p = JSON.parse(content); if (Array.isArray(p) && p[0]) t = p[0]; } catch(e) {}
+  var line = t.split('\n')[0] || t;
+  return esc(line.length > 52 ? line.slice(0,52) + '…' : line);
+}
+function msgFull(content) {
+  if (!content) return '';
+  var t = content;
+  try { var p = JSON.parse(content); if (Array.isArray(p)) t = p.join('\n\n'); } catch(e) {}
+  return esc(t);
+}
+function tabClass(t) { return tab === t ? 'mf-tab active' : 'mf-tab'; }
+function blockText(m) {
+  if (m.blocks) { try { var bs = typeof m.blocks === 'string' ? JSON.parse(m.blocks) : m.blocks; if (Array.isArray(bs)) { for (var _bi=0;_bi<bs.length;_bi++) { if (bs[_bi].content && bs[_bi].content.trim()) return bs[_bi].content; } } } catch(e) {} }
+  return m.content || '';
+}
+function blockFirstMedia(m) {
+  if (m.blocks) { try { var bs = typeof m.blocks === 'string' ? JSON.parse(m.blocks) : m.blocks; if (Array.isArray(bs)) { for (var _bi=0;_bi<bs.length;_bi++) { if (bs[_bi].media_path) return bs[_bi]; } } } catch(e) {} }
+  return null;
+}
+function blockCount(m) {
+  if (!m.blocks) return 0;
+  try { var bs = typeof m.blocks === 'string' ? JSON.parse(m.blocks) : m.blocks; return Array.isArray(bs) ? bs.length : 0; } catch(e) { return 0; }
+}
+function blockMediaDetail(m) {
+  if (!m.blocks) return '';
+  try {
+    var bs = typeof m.blocks === 'string' ? JSON.parse(m.blocks) : m.blocks;
+    var bm = bs.filter(function(b){ return b.media_path; });
+    if (bm.length === 0) return '';
+    return '<div class="mf-detail-media">' + bm.map(function(b){
+      if (isVideo(b.media_path)) return '<div class="mf-detail-vid"><i class="bi bi-film"></i> ' + b.media_path.split('/').pop() + '</div>';
+      if (isAudio(b.media_path)) return '<div class="mf-detail-aud"><i class="bi bi-mic-fill"></i><audio controls src="/' + b.media_path + '" style="width:100%;margin-top:.3rem;border-radius:8px"></audio></div>';
+      return '<img src="/' + b.media_path + '" class="mf-detail-img" loading="lazy">';
+    }).join('') + '</div>';
+  } catch(e) { return ''; }
+}
+
+const body = `
+<style>
+/* ── audio thumbnail ── */
+.mf-thumb-audio{display:flex;align-items:center;justify-content:center;background:rgba(255,26,140,.12);color:var(--accent);font-size:1.3rem}
+.mf-detail-aud{padding:.4rem 0}
+/* ── day picker ── */
+.day-pill-row{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
+.day-pill{position:relative}
+.day-pill input{position:absolute;opacity:0;width:0;height:0}
+.day-pill label{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:rgba(255,255,255,.55);font-size:.78rem;font-weight:700;cursor:pointer;transition:all .18s}
+.day-pill input:checked + label{background:linear-gradient(135deg,var(--accent),#C00067);border-color:transparent;color:#fff;box-shadow:0 0 10px rgba(255,26,140,.35)}
+/* ── group picker ── */
+.grp-pick-grid{display:flex;flex-direction:column;gap:.45rem;margin-top:.5rem;max-height:180px;overflow-y:auto;padding-right:4px}
+.grp-pick-item{position:relative;display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:.5rem .8rem;cursor:pointer;transition:all .18s}
+.grp-pick-item input{position:absolute;opacity:0;width:0;height:0}
+.grp-pick-item label{cursor:pointer;width:100%;display:flex;align-items:center;gap:.65rem;font-size:.85rem;font-weight:600;color:rgba(255,255,255,.82)}
+.grp-pick-item:has(input:checked){border-color:var(--accent);background:rgba(255,26,140,.08)}
+.grp-pick-item:has(input:checked) label{color:#fff}
+.grp-pick-chk{width:18px;height:18px;border-radius:5px;border:2px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0}
+.grp-pick-item:has(input:checked) .grp-pick-chk{background:var(--accent);border-color:var(--accent)}
+.grp-pick-all-btn{font-family:inherit;font-size:.78rem;font-weight:700;color:var(--accent);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* ── Disparo Rápido button ── */
+.btn-quick-send{font-family:inherit;display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.09);color:#fff;border:1.5px solid rgba(255,255,255,.25);border-radius:50px;padding:.5rem 1.1rem;font-size:.83rem;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap}
+.btn-quick-send:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.45);color:#fff}
+body.light-mode .btn-quick-send{background:rgba(0,0,0,.07);color:#261912;border-color:rgba(0,0,0,.18)}
+body.light-mode .btn-quick-send:hover{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.3);color:#FFF7F2}
+/* ── Quick Send overlay ── */
+.qs-overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.65);backdrop-filter:blur(4px)}
+.qs-shell{width:100%;max-width:560px;background:#1a1025;border-radius:24px 24px 0 0;border:1px solid rgba(255,255,255,.1);border-bottom:none;max-height:92svh;display:flex;flex-direction:column;animation:qs-up .25s cubic-bezier(.25,.8,.25,1)}
+@keyframes qs-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.qs-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.2rem .7rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.qs-title{font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:.5rem}
+.qs-title i{color:#f59e0b}
+.qs-close{background:none;border:none;color:rgba(255,255,255,.5);font-size:1.1rem;cursor:pointer;padding:.2rem}
+.qs-body{flex:1;overflow-y:auto;padding:1rem 1.2rem}
+.qs-groups{display:flex;flex-direction:column;gap:.35rem;margin-top:.4rem;max-height:200px;overflow-y:auto;padding-right:4px}
+.qs-grp-item{position:relative;display:flex;align-items:center;gap:.6rem;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:.45rem .8rem;cursor:pointer;transition:all .18s;user-select:none}
+.qs-grp-item input{position:absolute;opacity:0;width:0;height:0}
+.qs-grp-item label{cursor:pointer;width:100%;display:flex;align-items:center;gap:.6rem;font-size:.83rem;font-weight:600;color:rgba(255,255,255,.8)}
+.qs-grp-item:has(input:checked){border-color:var(--accent);background:rgba(255,26,140,.08)}
+.qs-grp-item:has(input:checked) label{color:#fff}
+.qs-chk{width:17px;height:17px;border-radius:5px;border:2px solid rgba(255,255,255,.3);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.qs-grp-item:has(input:checked) .qs-chk{background:var(--accent);border-color:var(--accent)}
+.qs-send-btn{width:100%;font-family:inherit;background:linear-gradient(135deg,var(--accent),#C00067);color:#fff;border:none;border-radius:14px;padding:.8rem;font-size:.9rem;font-weight:800;cursor:pointer;transition:opacity .18s;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.qs-send-btn:hover{opacity:.88}
+.qs-send-btn:disabled{opacity:.4;cursor:not-allowed}
+.qs-result{border-radius:12px;padding:.7rem 1rem;font-size:.84rem;font-weight:600;margin-top:.7rem}
+.qs-result.ok{background:rgba(37,211,102,.12);color:#25D366;border:1px solid rgba(37,211,102,.25)}
+.qs-result.err{background:rgba(255,59,59,.1);color:#ff5252;border:1px solid rgba(255,59,59,.2)}
+/* ── recorder box ── */
+.rec-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:1.2rem;display:flex;flex-direction:column;align-items:center;gap:.8rem;min-height:100px;justify-content:center}
+.rec-btn-start{font-family:inherit;display:inline-flex;align-items:center;gap:.5rem;background:linear-gradient(135deg,var(--accent),#C00067);color:#fff;border:none;border-radius:50px;padding:.65rem 1.4rem;font-size:.85rem;font-weight:700;cursor:pointer;transition:opacity .18s}
+.rec-btn-start:hover{opacity:.88}
+.rec-btn-stop{font-family:inherit;display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,59,59,.15);color:#ff5252;border:1px solid rgba(255,59,59,.3);border-radius:50px;padding:.5rem 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer}
+.rec-btn-use{font-family:inherit;display:inline-flex;align-items:center;gap:.4rem;background:rgba(37,211,102,.15);color:#25D366;border:1px solid rgba(37,211,102,.3);border-radius:50px;padding:.45rem 1rem;font-size:.8rem;font-weight:700;cursor:pointer;flex:1;justify-content:center}
+.rec-btn-redo{font-family:inherit;display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.06);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:.45rem 1rem;font-size:.8rem;font-weight:600;cursor:pointer}
+.rec-timer{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.rec-wave{display:flex;align-items:center;gap:4px;height:36px}
+.rec-wave span{display:block;width:4px;background:var(--accent);border-radius:2px;animation:recWave .9s ease-in-out infinite}
+.rec-wave span:nth-child(1){animation-delay:0s;height:12px}
+.rec-wave span:nth-child(2){animation-delay:.12s;height:24px}
+.rec-wave span:nth-child(3){animation-delay:.24s;height:32px}
+.rec-wave span:nth-child(4){animation-delay:.12s;height:24px}
+.rec-wave span:nth-child(5){animation-delay:0s;height:12px}
+@keyframes recWave{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.1)}}
+.rec-confirmed{display:flex;align-items:center;gap:.75rem;width:100%}
+/* ── QS media tabs ── */
+.qs-tabs{display:flex;gap:.25rem;background:rgba(255,255,255,.05);border-radius:12px;padding:4px;margin-bottom:.75rem}
+.qs-tab-btn{flex:1;font-family:inherit;font-size:.73rem;font-weight:700;padding:.45rem .2rem;border:none;border-radius:9px;background:none;color:rgba(255,255,255,.45);cursor:pointer;transition:all .18s;white-space:nowrap;line-height:1.2}
+.qs-tab-btn.active{background:rgba(255,79,163,.22);color:#FF2D88}
+.qs-tab-btn:hover:not(.active){color:rgba(255,255,255,.7)}
+/* ── QS upload zone ── */
+.qs-upload-zone{border:2px dashed rgba(255,255,255,.14);border-radius:13px;padding:1.2rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;cursor:pointer;transition:all .18s;background:rgba(255,255,255,.02);text-align:center}
+.qs-upload-zone:hover,.qs-upload-zone.has-file{border-color:rgba(255,79,163,.45);background:rgba(255,79,163,.05)}
+/* ── QS caption ── */
+.qs-caption{font-family:inherit;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:.55rem .75rem;font-size:.82rem;color:#fff;outline:none;resize:none;margin-top:.55rem;transition:border-color .18s}
+.qs-caption:focus{border-color:rgba(255,79,163,.5)}
+.qs-caption::placeholder{color:rgba(255,255,255,.28)}
+/* ── WhatsApp preview bubble ── */
+.wa-preview-wrap{background:#e5ddd5;border-radius:12px;padding:12px 10px;min-height:64px;display:flex;flex-direction:column;align-items:flex-end}
+.wa-bubble{background:#dcf8c6;border-radius:12px 0 12px 12px;padding:8px 12px 22px;max-width:86%;position:relative;word-break:break-word;font-size:.88rem;line-height:1.45;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.12);overflow:hidden}
+.wa-bubble-time{position:absolute;bottom:4px;right:8px;font-size:.65rem;color:rgba(0,0,0,.45);display:flex;align-items:center;gap:3px}
+.wa-bubble-empty{display:flex;align-items:center;justify-content:center;min-height:40px;width:100%}
+.wa-bubble-img{width:100%;border-radius:8px;margin-bottom:4px;display:block;max-height:200px;object-fit:cover}
+/* ── Wizard caption (step 3) ── */
+.wiz-caption{font-family:inherit;width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:.55rem .75rem;font-size:.82rem;color:#fff;outline:none;resize:none;margin-top:.5rem;transition:border-color .18s}
+.wiz-caption:focus{border-color:rgba(255,79,163,.5)}
+.wiz-caption::placeholder{color:rgba(255,255,255,.28)}
+/* ── Test dispatch button ── */
+.mf-test-btn{font-family:inherit;display:inline-flex;align-items:center;gap:.35rem;background:rgba(37,211,102,.13);color:#25D366;border:1px solid rgba(37,211,102,.3);border-radius:50px;padding:.38rem .95rem;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap}
+.mf-test-btn:hover:not(:disabled){background:rgba(37,211,102,.22);border-color:rgba(37,211,102,.55)}
+.mf-test-btn:disabled{opacity:.5;cursor:not-allowed}
+</style>
+
+<div id="flashBox" style="display:none" role="alert"></div>
+
+<!-- ════════════════ MESSAGES LIST ════════════════ -->
+<div class="mf-page">
+
+  <!-- Top bar -->
+  <div class="mf-topbar">
+    <button class="btn-primary-neon" onclick="openNewMsg()">
+      <i class="bi bi-plus-lg"></i> Nova Mensagem
+    </button>
+    <button class="btn-quick-send" onclick="openQuickSend()">
+      <i class="bi bi-lightning-fill"></i> Disparo Rápido
+    </button>
+    <div class="mf-search-wrap">
+      <i class="bi bi-search mf-search-icon"></i>
+      <input type="text" class="mf-search" id="msgSearch" placeholder="Buscar mensagem..." oninput="filterCards()">
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="mf-tabs">
+    <a href="/messages?tab=active"    class="${tabClass('active')}">Ativas <span class="mf-badge green">${activeMessages}</span></a>
+  </div>
+
+  <!-- Cards grid -->
+  <div id="msgCards">
+    ${messages.length === 0
+      ? '<div class="mf-empty"><div class="mf-empty-icon"><i class="bi bi-chat-heart-fill"></i></div><div class="mf-empty-title">Nenhuma mensagem</div><p class="mf-empty-sub">Crie sua primeira mensagem automatizada clicando em &quot;Nova Mensagem&quot;.</p></div>'
+      : messages.map(function(m) {
+          var media = medialist(m);
+          var imgs  = media.filter(function(p){ return !isVideo(p) && !isAudio(p); });
+          var vids  = media.filter(function(p){ return isVideo(p); });
+          var auds  = media.filter(function(p){ return isAudio(p); });
+          var bm    = blockFirstMedia(m);
+          var thumb = imgs[0]
+            ? '<img src="/' + imgs[0] + '" class="mf-card-thumb" loading="lazy">'
+            : vids[0]
+            ? '<div class="mf-card-thumb mf-thumb-video"><i class="bi bi-play-circle-fill"></i></div>'
+            : auds[0]
+            ? '<div class="mf-card-thumb mf-thumb-audio"><i class="bi bi-mic-fill"></i></div>'
+            : bm
+            ? (isVideo(bm.media_path) ? '<div class="mf-card-thumb mf-thumb-video"><i class="bi bi-play-circle-fill"></i></div>'
+              : isAudio(bm.media_path) ? '<div class="mf-card-thumb mf-thumb-audio"><i class="bi bi-mic-fill"></i></div>'
+              : bm.type === 'document' ? '<div class="mf-card-thumb mf-thumb-empty"><i class="bi bi-file-earmark-fill"></i></div>'
+              : '<img src="/' + bm.media_path + '" class="mf-card-thumb" loading="lazy">')
+            : '<div class="mf-card-thumb mf-thumb-empty"><i class="bi bi-chat-left-text"></i></div>';
+          var isActive = m.active;
+          var hasTime  = m.send_hour !== null;
+          var hasDate  = !!m.send_date;
+          var fmtDate  = function(dStr) {
+            if (!dStr) return '';
+            var p = dStr.split('-');
+            return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : dStr;
+          };
+          var statusClass = !isActive ? 'pill-paused' : hasTime ? 'pill-active' : 'pill-auto';
+          var statusLabel = !isActive ? 'Pausada' : hasDate ? 'Data Fixa' : hasTime ? 'Ativa' : 'Rotação';
+          var statusIcon  = !isActive ? 'bi-pause-circle-fill' : hasDate ? 'bi-calendar-check-fill' : hasTime ? 'bi-check-circle-fill' : 'bi-arrow-repeat';
+          var timeStr = hasDate
+            ? ('📅 ' + fmtDate(m.send_date) + (hasTime ? ' às ' + fmtTime(m.send_hour, m.send_minute) : ''))
+            : (hasTime ? ('🕒 ' + fmtTime(m.send_hour, m.send_minute) + ' (Diário)') : '🔄 Auto');
+          var mediaInfo = (imgs.length > 0 ? imgs.length + ' img' : '') + (vids.length > 0 ? (imgs.length > 0 ? ' · ' : '') + vids.length + ' vídeo' : '') + (auds.length > 0 ? ((imgs.length > 0 || vids.length > 0) ? ' · ' : '') + auds.length + ' áudio' : '');
+
+          return '<div class="mf-card" data-search="' + msgTitle(blockText(m)).toLowerCase() + '">' +
+            '<div class="mf-card-main">' +
+              thumb +
+              '<div class="mf-card-body">' +
+                '<div class="mf-card-top">' +
+                  '<div class="mf-card-title">' + msgTitle(blockText(m)) + '</div>' +
+                  '<span class="mf-status-pill ' + statusClass + '"><i class="bi ' + statusIcon + '"></i> ' + statusLabel + '</span>' +
+                '</div>' +
+                '<div class="mf-card-meta">' +
+                  '<span class="mf-meta-item">' + timeStr + '</span>' +
+                  (mediaInfo ? '<span class="mf-meta-item"><i class="bi bi-images"></i> ' + mediaInfo + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mf-card-footer">' +
+              '<button class="mf-detail-btn" onclick="toggleDetail(this)"><i class="bi bi-eye"></i> Ver detalhes</button>' +
+              '<button class="mf-test-btn" title="Disparar agora para todos os grupos" onclick="testDispatch(' + m.id + ',this)"><i class="bi bi-send-fill"></i> Testar</button>' +
+              '<div class="mf-card-actions">' +
+                '<button class="mf-act-btn" title="Editar" onclick="openEdit(' + m.id + ')"><i class="bi bi-pencil-fill"></i></button>' +
+                '<form method="POST" action="/messages/' + m.id + '/toggle" style="display:contents">' +
+                  '<button class="mf-act-btn ' + (isActive ? 'pause' : 'play') + '" title="' + (isActive ? 'Pausar' : 'Ativar') + '">' +
+                    '<i class="bi bi-' + (isActive ? 'pause-fill' : 'play-fill') + '"></i>' +
+                  '</button>' +
+                '</form>' +
+                '<form method="POST" action="/messages/' + m.id + '/delete" style="display:contents" data-confirm="Excluir esta mensagem?">' +
+                  '<button class="mf-act-btn danger" title="Excluir"><i class="bi bi-trash-fill"></i></button>' +
+                '</form>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mf-detail-expand">' +
+              '<div class="mf-detail-content">' + (msgFull(blockText(m)) || (m.blocks ? '<span style="color:#A88F7E;font-style:italic">Sequência de ' + blockCount(m) + ' bloco(s) — clique em editar para ver.</span>' : '<span style="color:#A88F7E;font-style:italic">Sem conteúdo de texto.</span>')) + '</div>' +
+              (media.length > 0 ? '<div class="mf-detail-media">' +
+                imgs.map(function(p){ return '<img src="/' + p + '" class="mf-detail-img" loading="lazy">'; }).join('') +
+                vids.map(function(p){ return '<div class="mf-detail-vid"><i class="bi bi-film"></i> ' + p.split('/').pop() + '</div>'; }).join('') +
+                auds.map(function(p){ return '<div class="mf-detail-aud"><i class="bi bi-mic-fill"></i><audio controls src="/' + p + '" style="width:100%;margin-top:.3rem;border-radius:8px"></audio></div>'; }).join('') +
+              '</div>' : '') +
+              blockMediaDetail(m) +
+            '</div>' +
+          '</div>';
+        }).join('')
+    }
+  </div>
+
+  <!-- pagination -->
+  ${filteredTotal > 10
+    ? '<div class="mf-pagination">' +
+      '<span class="mf-pag-info">' + ((page-1)*10+1) + '–' + Math.min(page*10, filteredTotal) + ' de ' + filteredTotal + '</span>' +
+      '<div class="mf-pag-btns">' +
+      (page > 1 ? '<a href="/messages?tab=' + tab + '&page=' + (page-1) + '" class="mf-pag-btn"><i class="bi bi-chevron-left"></i></a>' : '<span class="mf-pag-btn disabled"><i class="bi bi-chevron-left"></i></span>') +
+      Array.from({length: Math.min(totalPages,5)}, function(_,i){ var p=i+1; return '<a href="/messages?tab=' + tab + '&page=' + p + '" class="mf-pag-btn' + (p===page?' active':'') + '">' + p + '</a>'; }).join('') +
+      (page < totalPages ? '<a href="/messages?tab=' + tab + '&page=' + (page+1) + '" class="mf-pag-btn"><i class="bi bi-chevron-right"></i></a>' : '<span class="mf-pag-btn disabled"><i class="bi bi-chevron-right"></i></span>') +
+      '</div></div>'
+    : ''}
+</div>
+
+<!-- ════════════════ DISPARO RÁPIDO OVERLAY ════════════════ -->
+<div id="qsOverlay" class="qs-overlay" style="display:none" onclick="qsOverlayClick(event)">
+  <div class="qs-shell" onclick="event.stopPropagation()">
+
+    <div class="qs-header">
+      <div class="qs-title"><i class="bi bi-lightning-fill"></i> Disparo Rápido</div>
+      <button class="qs-close" onclick="closeQuickSend()" title="Fechar"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="qs-body">
+      <div id="qs-sb-container" class="sb-container"></div>
+
+      <div class="wiz-field" style="margin-top:.8rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem">
+          <label class="wiz-label" style="margin:0">Grupos de destino</label>
+          <div style="display:flex;gap:.7rem">
+            <button type="button" class="grp-pick-all-btn" onclick="qsToggleAll(true)">Todos</button>
+            <button type="button" class="grp-pick-all-btn" onclick="qsToggleAll(false)">Nenhum</button>
+          </div>
+        </div>
+        <div id="qsGroupList" class="qs-groups">
+          <div style="text-align:center;padding:1rem;color:rgba(255,255,255,.35);font-size:.82rem">
+            <div class="spinner-border spinner-border-sm me-1"></div> Carregando grupos...
+          </div>
+        </div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.3);margin-top:.3rem" id="qsGroupCount"></div>
+      </div>
+
+      <div id="qsResult" style="display:none" class="qs-result ok"></div>
+
+      <button id="qsSendBtn" class="qs-send-btn" style="margin-top:1rem" onclick="doQuickSend()">
+        <i class="bi bi-send-fill"></i> Enviar Agora
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════ WIZARD OVERLAY ════════════════ -->
+<div id="wizardOverlay" class="wiz-overlay" style="display:none">
+  <div class="wiz-shell">
+
+    <!-- Header -->
+    <div class="wiz-header">
+      <button class="wiz-back-btn" onclick="closeNewMsg()"><i class="bi bi-arrow-left"></i></button>
+      <div class="wiz-header-title">Nova Mensagem</div>
+      <button class="wiz-close-btn" onclick="closeNewMsg()"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="wiz-progress-wrap">
+      <div class="wiz-progress-bar" id="wizProgressBar" style="width:25%"></div>
+    </div>
+
+    <!-- Step pills -->
+    <div class="wiz-steps-row">
+      <div class="wiz-step-pill active" id="wstep-1"><span class="wiz-step-num">1</span><span class="wiz-step-lbl">Sequência</span></div>
+      <div class="wiz-step-line"></div>
+      <div class="wiz-step-pill" id="wstep-2"><span class="wiz-step-num">2</span><span class="wiz-step-lbl">Agendamento</span></div>
+      <div class="wiz-step-line"></div>
+      <div class="wiz-step-pill" id="wstep-3"><span class="wiz-step-num">3</span><span class="wiz-step-lbl">Revisão</span></div>
+    </div>
+
+    <!-- Body scroll area -->
+    <div class="wiz-body">
+      <form id="newMsgForm" method="POST" action="/messages" enctype="multipart/form-data">
+
+        <!-- ── STEP 1: Sequência ── -->
+        <div class="wiz-panel" id="wpanel-1">
+          <div class="wiz-panel-title"><i class="bi bi-collection-play-fill"></i> Sequência de mensagens</div>
+          <p class="wiz-hint" style="margin-bottom:.75rem">Adicione blocos de mensagem — texto, imagem, vídeo, áudio ou documento — com delay configurável entre eles.</p>
+          <div id="wiz-sb-container" class="sb-container"></div>
+        </div>
+
+        <!-- ── STEP 2: Agendamento ── -->
+        <div class="wiz-panel" id="wpanel-2" style="display:none">
+          <div class="wiz-panel-title"><i class="bi bi-clock-fill"></i> Quando e onde enviar?</div>
+          <div class="wiz-field">
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <label class="wiz-label"><i class="bi bi-calendar-event me-1"></i> Data do disparo (Opcional)</label>
+                <input type="date" name="send_date" id="wSendDate" class="wiz-input" oninput="updatePreview()">
+                <span class="wiz-hint">Deixe em branco para envio recorrente.</span>
+              </div>
+              <div class="col-sm-6">
+                <label class="wiz-label"><i class="bi bi-clock me-1"></i> Horário de envio</label>
+                <input type="time" name="send_time" id="wSendTime" class="wiz-input" oninput="updatePreview()">
+                <span class="wiz-hint">Horário do disparo.</span>
+              </div>
+            </div>
+            <div class="wiz-time-quick" style="margin-top:.6rem">
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('08:00')">☀️ 08:00</button>
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('10:00')">🕙 10:00</button>
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('12:00')">🕛 12:00</button>
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('15:00')">🕒 15:00</button>
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('18:00')">🌆 18:00</button>
+              <button type="button" class="wiz-time-btn" onclick="setQuickTime('20:00')">🌙 20:00</button>
+            </div>
+          </div>
+          <div class="wiz-field">
+            <label class="wiz-label">Frequência</label>
+            <div class="wiz-radio-group">
+              <label class="wiz-radio-opt" id="roptDaily">
+                <input type="radio" name="repeat_mode" value="daily" checked onchange="updatePreview()">
+                <div class="wiz-radio-box">
+                  <i class="bi bi-arrow-clockwise"></i>
+                  <span>Diariamente</span>
+                </div>
+              </label>
+              <label class="wiz-radio-opt" id="roptAuto">
+                <input type="radio" name="repeat_mode" value="auto" onchange="updatePreview()">
+                <div class="wiz-radio-box">
+                  <i class="bi bi-repeat"></i>
+                  <span>Por intervalo</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="wiz-field">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem">
+              <label class="wiz-label" style="margin:0">Dias da semana</label>
+              <div style="display:flex;gap:.6rem">
+                <button type="button" class="grp-pick-all-btn" onclick="setAllDays(true)">Todos</button>
+                <button type="button" class="grp-pick-all-btn" onclick="setWeekdays()">Úteis</button>
+                <button type="button" class="grp-pick-all-btn" onclick="setAllDays(false)">Nenhum</button>
+              </div>
+            </div>
+            <div class="day-pill-row">
+              <div class="day-pill"><input type="checkbox" name="send_days" value="0" id="dp0" checked onchange="updatePreview()"><label for="dp0">Dom</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="1" id="dp1" checked onchange="updatePreview()"><label for="dp1">Seg</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="2" id="dp2" checked onchange="updatePreview()"><label for="dp2">Ter</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="3" id="dp3" checked onchange="updatePreview()"><label for="dp3">Qua</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="4" id="dp4" checked onchange="updatePreview()"><label for="dp4">Qui</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="5" id="dp5" checked onchange="updatePreview()"><label for="dp5">Sex</label></div>
+              <div class="day-pill"><input type="checkbox" name="send_days" value="6" id="dp6" checked onchange="updatePreview()"><label for="dp6">Sáb</label></div>
+            </div>
+            <span class="wiz-hint" id="daysHint" style="margin-top:.4rem;display:block">Todos os dias</span>
+          </div>
+
+          <div class="wiz-field">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.3rem">
+              <label class="wiz-label" style="margin:0">Grupos de destino</label>
+              <button type="button" class="grp-pick-all-btn" onclick="toggleAllGroups()">Todos/Nenhum</button>
+            </div>
+            ${groups.length === 0
+              ? '<div class="wiz-hint" style="color:rgba(255,170,0,.8)"><i class="bi bi-exclamation-triangle me-1"></i>Nenhum grupo conectado. Conecte seu WhatsApp e sincronize os grupos primeiro.</div>'
+              : '<div class="grp-pick-grid" id="grpPickGrid">' +
+                groups.map(function(g) {
+                  return '<div class="grp-pick-item" onclick="toggleGrp(this)">' +
+                    '<input type="checkbox" name="group_ids" value="' + g.id + '" id="grp' + g.id + '" checked>' +
+                    '<label for="grp' + g.id + '">' +
+                      '<span class="grp-pick-chk"><i class="bi bi-check2" style="font-size:.75rem;color:#fff"></i></span>' +
+                      esc(g.name) +
+                    '</label>' +
+                  '</div>';
+                }).join('') +
+                '</div>' +
+                '<span class="wiz-hint" id="grpsHint" style="margin-top:.35rem;display:block">Todos os grupos selecionados (' + groups.length + ')</span>'
+            }
+          </div>
+
+          <div class="wiz-field">
+            <div class="wiz-toggle-row">
+              <div>
+                <div class="wiz-label">Status inicial</div>
+                <div class="wiz-hint">Mensagem será enviada ao agendador imediatamente.</div>
+              </div>
+              <label class="wiz-toggle">
+                <input type="checkbox" id="wActive" name="active_flag" checked onchange="updatePreview()">
+                <span class="wiz-toggle-track"><span class="wiz-toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 3: Revisão ── -->
+        <div class="wiz-panel" id="wpanel-3" style="display:none">
+          <div class="wiz-panel-title"><i class="bi bi-check-circle-fill"></i> Confirme antes de salvar</div>
+          <div class="wiz-review-card">
+            <div class="wiz-review-row">
+              <span class="wiz-review-key">Horário</span>
+              <strong class="wiz-review-val" id="rv-time">—</strong>
+            </div>
+            <div class="wiz-review-row">
+              <span class="wiz-review-key">Frequência</span>
+              <strong class="wiz-review-val" id="rv-repeat">Diariamente</strong>
+            </div>
+            <div class="wiz-review-row">
+              <span class="wiz-review-key">Dias</span>
+              <strong class="wiz-review-val" id="rv-days">Todos</strong>
+            </div>
+            <div class="wiz-review-row">
+              <span class="wiz-review-key">Grupos</span>
+              <strong class="wiz-review-val" id="rv-groups">Todos</strong>
+            </div>
+            <div class="wiz-review-row">
+              <span class="wiz-review-key">Status</span>
+              <span id="rv-status"></span>
+            </div>
+            <div class="wiz-review-row" id="rv-media-row" style="display:none">
+              <span class="wiz-review-key">Mídias</span>
+              <strong class="wiz-review-val" id="rv-media">—</strong>
+            </div>
+          </div>
+          <div class="wiz-field" style="margin-top:1rem">
+            <label class="wiz-label">Sequência</label>
+            <div class="wiz-review-content" id="rv-content">—</div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Live preview strip (always visible) -->
+    <div class="wiz-preview-strip" id="wizPreviewStrip">
+      <div class="wiz-preview-inner">
+        <span class="wiz-preview-label">Resumo</span>
+        <span class="wiz-preview-time" id="prev-time-repeat">— · Diariamente</span>
+        <span class="wiz-preview-dot">·</span>
+        <span class="wiz-preview-status" id="prev-status">Ativa</span>
+        <span class="wiz-preview-dot">·</span>
+        <span class="wiz-preview-msg" id="prev-content-strip">Sem conteúdo</span>
+      </div>
+    </div>
+
+    <!-- Fixed footer -->
+    <div class="wiz-footer">
+      <button type="button" class="wiz-btn-back" id="wBtnBack" style="display:none" onclick="wizardStep(-1)">
+        <i class="bi bi-chevron-left"></i> Voltar
+      </button>
+      <button type="button" class="wiz-btn-next" id="wBtnNext" onclick="wizardStep(1)">
+        Continuar <i class="bi bi-chevron-right"></i>
+      </button>
+      <button type="button" class="wiz-btn-save" id="wBtnSaveProxy" style="display:none" onclick="submitNewMsgBlocks()">
+        <i class="bi bi-floppy-fill"></i> Salvar Sequência
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════ EDIT MODAL ════════════════ -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="background:var(--card-bg);border:1px solid var(--border-color)">
+      <div class="modal-header" style="border-color:var(--border-color)">
+        <h5 class="modal-title" style="font-size:1rem;font-weight:700"><i class="bi bi-pencil-fill me-2" style="color:#FF2D88"></i>Editar Mensagem</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="editForm" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="keep_media" id="editKeepMedia" value="1">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" style="font-size:.85rem"><i class="bi bi-calendar-event me-1"></i>Data do disparo (Opcional)</label>
+              <input type="date" name="send_date" id="editSendDate" class="form-control">
+              <div class="d-flex justify-content-end mt-1">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('editSendDate').value=''">
+                  <i class="bi bi-x me-1"></i>Limpar data
+                </button>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" style="font-size:.85rem"><i class="bi bi-clock me-1"></i>Horário de envio</label>
+              <input type="time" name="send_time" id="editSendTime" class="form-control">
+              <div class="d-flex justify-content-end mt-1">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('editSendTime').value=''">
+                  <i class="bi bi-x me-1"></i>Limpar horário
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Blocks-based edit (shown when message has blocks) -->
+          <div id="editBlocksSection" class="mt-3" style="display:none">
+            <label class="form-label fw-semibold" style="font-size:.85rem">Sequência de mensagens</label>
+            <div id="edit-sb-container" class="sb-container"></div>
+          </div>
+          <!-- Legacy edit (shown when message has plain content/media) -->
+          <div id="editLegacySection">
+            <div class="mt-3">
+              <label class="form-label fw-semibold" style="font-size:.85rem">Conteúdo</label>
+              <textarea name="content" id="editContent" class="form-control" rows="5"></textarea>
+            </div>
+            <div class="mt-3" id="editCurrentMedia" style="display:none">
+              <label class="form-label fw-semibold" style="font-size:.85rem">Mídia atual</label>
+              <div class="wiz-media-grid" id="editCurrentMediaGrid"></div>
+              <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="removeCurrentMedia()">
+                <i class="bi bi-trash me-1"></i>Remover mídia
+              </button>
+            </div>
+            <div class="mt-3">
+              <label class="form-label fw-semibold" style="font-size:.85rem">Adicionar nova mídia</label>
+              <div class="wiz-upload-area" onclick="document.getElementById('editMediaInput').click()">
+                <i class="bi bi-images wiz-upload-icon" style="font-size:1.4rem"></i>
+                <div class="wiz-upload-text" style="font-size:.82rem">Imagens ou vídeos</div>
+              </div>
+              <input type="file" id="editMediaInput" name="media" accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.mkv,.3gp" multiple style="display:none">
+              <div class="wiz-media-grid mt-2" id="editMediaPreview"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-color:var(--border-color)">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" id="editSaveBtn" onclick="submitEdit()" class="btn btn-primary btn-sm"><i class="bi bi-floppy-fill me-1"></i>Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="/css/sequence-builder.css?v=${locals.buildVersion || 1}">
+<script src="/js/sequence-builder.js?v=${locals.buildVersion || 1}"></script>
+<script src="/js/messages-page.js?v=${locals.buildVersion || 1}"></script>
+<script>
+function testDispatch(msgId, btn) {
+  if (!confirm('Disparar esta mensagem agora para todos os grupos ativos?')) return;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Enviando...';
+  fetch('/api/whatsapp/dispatch-message', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-requested-with': 'XMLHttpRequest' },
+    body: JSON.stringify({ message_id: msgId })
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send-fill"></i> Testar';
+    if (data.ok) {
+      var msg = data.message || ('Enviado para ' + (data.sent || 1) + ' grupo(s)');
+      if (window.GTToast) window.GTToast.success('✅ ' + msg);
+      else alert('✅ ' + msg);
+    } else {
+      var err = data.error || 'desconhecido';
+      if (window.GTToast) window.GTToast.error('❌ Erro: ' + err);
+      else alert('❌ Erro: ' + err);
+    }
+  })
+  .catch(function(e) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send-fill"></i> Testar';
+    if (window.GTToast) window.GTToast.error('❌ Falha na requisição. Tente novamente.');
+    else alert('❌ Falha na requisição. Tente novamente.');
+  });
+}
+(function() {
+  function initSBs() {
+    if (typeof SequenceBuilder === 'undefined') { setTimeout(initSBs, 50); return; }
+    var wizC = document.getElementById('wiz-sb-container');
+    if (wizC && !window.msgSB) {
+      window.msgSB = new SequenceBuilder(wizC, { namespace: 'msg' });
+    }
+    var qsC = document.getElementById('qs-sb-container');
+    if (qsC && !window.qsSB) {
+      window.qsSB = new SequenceBuilder(qsC, { namespace: 'qs' });
+    }
+    var editC = document.getElementById('edit-sb-container');
+    if (editC && !window.editSB) {
+      window.editSB = new SequenceBuilder(editC, { namespace: 'edit', skipInitialBlock: true });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSBs);
+  } else {
+    initSBs();
+  }
+})();
+</script>
+`;
+%>
+<%- include('layout', { title, body }) %>

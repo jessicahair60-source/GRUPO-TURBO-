@@ -1,0 +1,460 @@
+<%
+const body = `
+<div class="grp-page">
+
+  ${success ? '<div class="grp-alert grp-alert-ok"><i class="bi bi-check-circle-fill"></i> ' + success + '</div>' : ''}
+  ${error   ? '<div class="grp-alert grp-alert-err"><i class="bi bi-exclamation-circle-fill"></i> ' + error + '</div>' : ''}
+
+  <!-- Top bar -->
+  <div class="grp-topbar">
+    <div class="grp-topbar-left">
+      <div class="grp-page-title">Meus Grupos</div>
+      <div class="grp-page-sub">${groups.length} grupo${groups.length !== 1 ? 's' : ''} cadastrado${groups.length !== 1 ? 's' : ''}</div>
+    </div>
+    <button class="btn-primary-neon" onclick="openAddModal()">
+      <i class="bi bi-plus-lg"></i> Adicionar
+    </button>
+  </div>
+
+  <!-- Bulk toolbar (hidden until selection) -->
+  <div id="bulkBar" class="grp-bulk-bar" style="display:none">
+    <span id="bulkCount" class="grp-bulk-count">0 selecionados</span>
+    <div class="grp-bulk-actions">
+      <button class="grp-bulk-btn green" onclick="bulkAction('activate')"><i class="bi bi-check-circle-fill"></i> Ativar</button>
+      <button class="grp-bulk-btn yellow" onclick="bulkAction('deactivate')"><i class="bi bi-pause-circle-fill"></i> Pausar</button>
+      <button class="grp-bulk-btn red" onclick="bulkAction('delete')"><i class="bi bi-trash-fill"></i> Excluir</button>
+      <button class="grp-bulk-btn ghost" onclick="clearSelection()"><i class="bi bi-x-lg"></i> Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Select all row -->
+  ${groups.length > 0 ? '<div class="grp-select-all-row"><label class="grp-check-label"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"><span>Selecionar todos</span></label></div>' : ''}
+
+  <!-- Toast messages from query params -->
+  <div id="flash-msg" style="display:none"></div>
+
+  <script>
+  (function() {
+    var params = new URLSearchParams(location.search);
+    var msg = params.get('msg');
+    var err = params.get('err');
+    if (msg && window.GTToast) { GTToast.success(msg); history.replaceState(null, '', location.pathname); }
+    if (err && window.GTToast) { GTToast.error(err); history.replaceState(null, '', location.pathname); }
+  })();
+  </script>
+
+  <!-- Groups list -->
+  <div class="grp-list">
+    ${groups.length === 0
+      ? '<div class="grp-empty"><div class="grp-empty-icon"><i class="bi bi-people"></i></div><div class="grp-empty-title">Nenhum grupo ainda</div><p class="grp-empty-sub">Adicione grupos do WhatsApp para começar a enviar mensagens automaticamente.</p><button class="btn-primary-neon mt-3" onclick="openAddModal()"><i class="bi bi-plus-lg"></i> Adicionar grupo</button></div>'
+      : groups.map(function(g) {
+          var isActive = !!g.active;
+          var initials = g.name.charAt(0).toUpperCase();
+          var safeName = g.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+          return '<div class="grp-item ' + (isActive ? '' : 'grp-item-paused') + '" data-id="' + g.id + '">' +
+            '<label class="grp-checkbox-wrap" onclick="event.stopPropagation()">' +
+              '<input type="checkbox" class="grp-check" value="' + g.id + '" onchange="onCheckChange()">' +
+            '</label>' +
+            '<div class="grp-item-left">' +
+              '<div class="grp-avatar ' + (isActive ? '' : 'grp-avatar-off') + '">' + initials + '</div>' +
+              '<div class="grp-info">' +
+                '<div class="grp-name">' + g.name + '</div>' +
+                '<div class="grp-meta">' +
+                  '<span class="' + (isActive ? 'grp-badge-on' : 'grp-badge-off') + '">' +
+                    '<i class="bi bi-' + (isActive ? 'send-fill' : 'pause-fill') + '"></i> ' +
+                    (isActive ? 'Incluído nos envios' : 'Fora dos envios') +
+                  '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grp-item-right">' +
+              '<button type="button" class="grp-edit-btn" title="Renomear grupo" onclick="openRenameModal(' + g.id + ', \'' + safeName + '\', \'' + g.whatsapp_id + '\')">' +
+                '<i class="bi bi-pencil-fill"></i>' +
+              '</button>' +
+              '<form method="POST" action="/groups/' + g.id + '/toggle" style="display:contents">' +
+                '<button type="submit" class="grp-toggle-btn ' + (isActive ? 'toggle-on' : 'toggle-off') + '" title="' + (isActive ? 'Remover dos envios' : 'Incluir nos envios') + '">' +
+                  '<span class="grp-toggle-track"><span class="grp-toggle-thumb"></span></span>' +
+                  '<span class="grp-toggle-lbl">' + (isActive ? 'Ativo' : 'Pausado') + '</span>' +
+                '</button>' +
+              '</form>' +
+              '<form method="POST" action="/groups/' + g.id + '/delete" style="display:contents" data-confirm="Excluir este grupo?">' +
+                '<button type="submit" class="grp-del-btn" title="Excluir grupo"><i class="bi bi-trash-fill"></i></button>' +
+              '</form>' +
+            '</div>' +
+          '</div>';
+        }).join('')
+    }
+  </div>
+
+</div>
+
+<!-- ── RENAME MODAL ── -->
+<div id="renameModal" class="grp-modal-backdrop" style="display:none" onclick="if(event.target===this)closeRenameModal()">
+  <div class="grp-modal">
+    <div class="grp-modal-header">
+      <div class="grp-modal-title"><i class="bi bi-pencil-fill"></i> Renomear Grupo</div>
+      <button class="grp-modal-close" onclick="closeRenameModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="grp-modal-body">
+      <form method="POST" id="renameForm" action="/groups/0/rename">
+        <div class="mb-3">
+          <label class="form-label" style="font-size:.82rem;font-weight:600">Novo nome</label>
+          <input type="text" name="new_name" id="renameInput" class="grp-input" placeholder="Ex: Promoções VIP" required>
+        </div>
+        <div class="grp-option-card mb-3" style="border-color:rgba(37,211,102,.3);background:rgba(37,211,102,.04);cursor:pointer" onclick="document.getElementById('renameInWa').click()">
+          <div class="grp-option-icon" style="background:#f0fdf4;color:#22c55e"><i class="bi bi-whatsapp"></i></div>
+          <div class="grp-option-body">
+            <div class="grp-option-title">Renomear também no WhatsApp</div>
+            <div class="grp-option-sub">Muda o nome real do grupo (você precisa ser administrador).</div>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" name="rename_in_wa" id="renameInWa" value="1" style="width:2.2rem;height:1.2rem;cursor:pointer">
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon w-100">
+          <i class="bi bi-check-lg"></i> Salvar nome
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD GROUP MODAL ── -->
+<div id="addGroupModal" class="grp-modal-backdrop" style="display:none" onclick="if(event.target===this)closeAddModal()">
+  <div class="grp-modal" style="max-width:520px">
+    <div class="grp-modal-header">
+      <div class="grp-modal-title"><i class="bi bi-people-fill"></i> Adicionar Grupo</div>
+      <button class="grp-modal-close" onclick="closeAddModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="grp-modal-body" style="padding:1.25rem">
+
+      <!-- Opção 1: Buscar da lista do WhatsApp -->
+      <div class="mb-3">
+        <div class="grp-option-card" style="border-color:rgba(59,130,246,.3);background:rgba(59,130,246,.04);display:flex;align-items:center;justify-content:space-between;padding:.85rem 1rem;border-radius:12px;border:1px solid rgba(59,130,246,.3)">
+          <div style="display:flex;align-items:center;gap:.75rem">
+            <div class="grp-option-icon" style="background:#eff6ff;color:#3b82f6;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem"><i class="bi bi-search"></i></div>
+            <div>
+              <div class="grp-option-title" style="font-weight:700;font-size:.88rem">Buscar grupos do WhatsApp</div>
+              <div class="grp-option-sub" style="font-size:.76rem;color:var(--text-muted,rgba(255,255,255,.5))">Listar e adicionar grupos um a um.</div>
+            </div>
+          </div>
+          <button type="button" class="btn-primary-neon" style="font-size:.8rem;padding:.4rem 1rem" onclick="loadWaGroups()">Buscar</button>
+        </div>
+        <div id="wa-groups-list" class="mt-2"></div>
+      </div>
+
+      <hr style="border-color:rgba(255,255,255,.1);margin:1.2rem 0">
+
+      <!-- Opção 2: Sincronizar Todos -->
+      <div class="mb-3">
+        <div class="grp-option-card" style="border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.04);display:flex;align-items:center;justify-content:space-between;padding:.85rem 1rem;border-radius:12px;border:1px solid rgba(34,197,94,.3)">
+          <div style="display:flex;align-items:center;gap:.75rem">
+            <div class="grp-option-icon" style="background:#f0fdf4;color:#22c55e;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem"><i class="bi bi-arrow-repeat"></i></div>
+            <div>
+              <div class="grp-option-title" style="font-weight:700;font-size:.88rem">Sincronizar todos os grupos</div>
+              <div class="grp-option-sub" style="font-size:.76rem;color:var(--text-muted,rgba(255,255,255,.5))">Importa automaticamente todos os grupos do seu WhatsApp.</div>
+            </div>
+          </div>
+          <button type="button" class="grp-bulk-btn green" style="font-size:.8rem;padding:.4rem 1rem" onclick="syncAllGroups(this)">Sincronizar</button>
+        </div>
+      </div>
+
+      <hr style="border-color:rgba(255,255,255,.1);margin:1.2rem 0">
+
+      <!-- Opção 3: Link de Convite -->
+      <div>
+        <div style="font-weight:700;font-size:.85rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.4rem">
+          <i class="bi bi-link-45deg" style="color:#FF2D88"></i> Entrar por Link de Convite
+        </div>
+        <form onsubmit="joinGroupByLink(event, this)">
+          <div style="display:flex;gap:.5rem">
+            <input type="text" name="invite_link" class="grp-input" style="flex:1;font-size:.82rem" placeholder="https://chat.whatsapp.com/XXXXX" required>
+            <button type="submit" class="btn-primary-neon" style="font-size:.8rem;padding:.4rem 1rem">Entrar</button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Hidden bulk form -->
+<form method="POST" action="/groups/bulk" id="bulkForm" style="display:none">
+  <input type="hidden" name="action" id="bulkAction">
+  <div id="bulkIdsContainer"></div>
+</form>
+
+<style>
+.grp-checkbox-wrap { display:flex;align-items:center;padding:.5rem .25rem .5rem .75rem;cursor:pointer;flex-shrink:0 }
+.grp-checkbox-wrap input[type=checkbox] { width:18px;height:18px;accent-color:var(--primary,#FF2D88);cursor:pointer }
+.grp-item { display:flex;align-items:center }
+.grp-edit-btn {
+  width:32px;height:32px;border-radius:9px;border:1px solid var(--border-color,rgba(255,255,255,.1));
+  background:transparent;color:var(--text-muted,rgba(255,255,255,.4));
+  display:flex;align-items:center;justify-content:center;font-size:.8rem;
+  cursor:pointer;transition:all .18s;flex-shrink:0;
+}
+.grp-edit-btn:hover { border-color:rgba(255,26,140,.4);color:#FF2D88;background:rgba(255,26,140,.08) }
+.grp-bulk-bar {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;
+  padding:.7rem 1rem;margin-bottom:.75rem;
+  background:rgba(255,26,140,.08);border:1px solid rgba(255,26,140,.2);border-radius:12px;
+}
+.grp-bulk-count { font-size:.82rem;font-weight:700;color:#FF2D88 }
+.grp-bulk-actions { display:flex;gap:.4rem;flex-wrap:wrap }
+.grp-bulk-btn {
+  font-size:.75rem;font-weight:700;border:none;border-radius:8px;
+  padding:.35rem .85rem;cursor:pointer;display:flex;align-items:center;gap:.35rem;transition:opacity .18s;
+}
+.grp-bulk-btn:hover { opacity:.82 }
+.grp-bulk-btn.green  { background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3) }
+.grp-bulk-btn.yellow { background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3) }
+.grp-bulk-btn.red    { background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3) }
+.grp-bulk-btn.ghost  { background:transparent;color:var(--text-muted,rgba(255,255,255,.4));border:1px solid var(--border-color,rgba(255,255,255,.1)) }
+.grp-select-all-row { padding:.3rem .75rem .5rem;display:flex;align-items:center }
+.grp-check-label { display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--text-muted,rgba(255,255,255,.5));cursor:pointer }
+.grp-check-label input { width:16px;height:16px;accent-color:var(--primary,#FF2D88);cursor:pointer }
+</style>
+
+<script>
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function openAddModal()  { document.getElementById('addGroupModal').style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+function closeAddModal() { document.getElementById('addGroupModal').style.display = 'none'; document.body.style.overflow = ''; }
+
+function openRenameModal(id, name, waId) {
+  document.getElementById('renameForm').action = '/groups/' + id + '/rename';
+  document.getElementById('renameInput').value = name;
+  document.getElementById('renameInWa').checked = false;
+  document.getElementById('renameModal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  setTimeout(function(){ document.getElementById('renameInput').focus(); }, 100);
+}
+function closeRenameModal() { document.getElementById('renameModal').style.display = 'none'; document.body.style.overflow = ''; }
+
+function onCheckChange() {
+  var checked = document.querySelectorAll('.grp-check:checked');
+  var bar = document.getElementById('bulkBar');
+  var countEl = document.getElementById('bulkCount');
+  countEl.textContent = checked.length + ' selecionado' + (checked.length !== 1 ? 's' : '');
+  bar.style.display = checked.length > 0 ? 'flex' : 'none';
+  var all = document.querySelectorAll('.grp-check');
+  document.getElementById('selectAll').checked = all.length > 0 && checked.length === all.length;
+  document.getElementById('selectAll').indeterminate = checked.length > 0 && checked.length < all.length;
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.grp-check').forEach(function(c){ c.checked = cb.checked; });
+  onCheckChange();
+}
+
+function clearSelection() {
+  document.querySelectorAll('.grp-check').forEach(function(c){ c.checked = false; });
+  document.getElementById('selectAll').checked = false;
+  onCheckChange();
+}
+
+function bulkAction(action) {
+  var checked = document.querySelectorAll('.grp-check:checked');
+  if (checked.length === 0) return;
+  if (action === 'delete' && !confirm('Excluir ' + checked.length + ' grupo(s) selecionado(s)?')) return;
+
+  var params = new URLSearchParams();
+  params.append('action', action);
+  checked.forEach(function(c) { params.append('ids', c.value); });
+
+  fetch('/groups/bulk', {
+    method: 'POST',
+    body: params,
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(d) {
+    if (d.ok) {
+      window.GTToast && GTToast.success(d.success || 'Operação realizada!');
+      setTimeout(function() { location.reload(); }, 1200);
+    } else {
+      window.GTToast && GTToast.error(d.error || 'Erro desconhecido.');
+    }
+  })
+  .catch(function() {
+    window.GTToast && GTToast.error('Erro de conexão. Tente novamente.');
+  });
+}
+
+async function addWaGroupFromEl(btn) {
+  if (btn.disabled) return;
+  var name = btn.getAttribute('data-name');
+  var id = btn.getAttribute('data-id');
+  if (!name || !id) return;
+
+  var origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:.85rem;height:.85rem"></span>';
+  try {
+    var params = new URLSearchParams();
+    params.append('name', name);
+    params.append('whatsapp_id', id);
+    var r = await fetch('/groups', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: params
+    });
+    var d = await r.json();
+    if (d.ok) {
+      if (window.GTToast) GTToast.success(d.success || 'Grupo adicionado com sucesso!');
+      btn.innerHTML = '<i class="bi bi-check-lg"></i>';
+      btn.style.background = 'rgba(34,197,94,.2)';
+      btn.style.color = '#22c55e';
+      btn.style.borderColor = 'rgba(34,197,94,.4)';
+      setTimeout(function() { location.reload(); }, 800);
+    } else {
+      if (window.GTToast) GTToast.error(d.error || 'Erro ao adicionar grupo.');
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  } catch(e) {
+    if (window.GTToast) GTToast.error('Erro de conexão. Tente novamente.');
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+async function syncAllGroups(btn) {
+  if (btn.disabled) return;
+  var origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:.85rem;height:.85rem"></span> Sincronizando...';
+  try {
+    var r = await fetch('/groups/sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+    var d = await r.json();
+    if (d.ok) {
+      if (window.GTToast) GTToast.success(d.success || 'Grupos sincronizados!');
+      setTimeout(function() { location.reload(); }, 1000);
+    } else {
+      if (window.GTToast) GTToast.error(d.error || 'Erro ao sincronizar.');
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  } catch(e) {
+    if (window.GTToast) GTToast.error('Erro de conexão. Tente novamente.');
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+async function joinGroupByLink(event, form) {
+  event.preventDefault();
+  var btn = form.querySelector('button[type="submit"]');
+  var input = form.querySelector('input[name="invite_link"]');
+  var link = input.value.trim();
+  if (!link) return;
+
+  var origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:.85rem;height:.85rem"></span> Entrando...';
+  try {
+    var params = new URLSearchParams();
+    params.append('invite_link', link);
+    var r = await fetch('/groups/join', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: params
+    });
+    var d = await r.json();
+    if (d.ok) {
+      if (window.GTToast) GTToast.success(d.success || 'Grupo adicionado com sucesso!');
+      setTimeout(function() { location.reload(); }, 1000);
+    } else {
+      if (window.GTToast) GTToast.error(d.error || 'Erro ao entrar no grupo.');
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  } catch(e) {
+    if (window.GTToast) GTToast.error('Erro de conexão. Tente novamente.');
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+var _loadedWaGroups = [];
+
+function filterWaGroups(term) {
+  var container = document.getElementById('wa-groups-list');
+  if (!_loadedWaGroups || _loadedWaGroups.length === 0) return;
+  var filtered = _loadedWaGroups.filter(function(g) {
+    return g.name.toLowerCase().includes((term || '').toLowerCase());
+  });
+  renderWaGroupsList(filtered, container);
+}
+
+function renderWaGroupsList(groups, container) {
+  if (groups.length === 0) {
+    container.innerHTML = '<div style="font-size:.8rem;color:var(--text-muted,rgba(255,255,255,.5));padding:.5rem 0">Nenhum grupo encontrado com este nome.</div>';
+    return;
+  }
+  container.innerHTML = '<div class="grp-wa-list" style="display:flex;flex-direction:column;gap:.5rem;max-height:280px;overflow-y:auto;padding-right:.25rem">' +
+    groups.map(function(g) {
+      var safeName = escapeHtml(g.name);
+      var safeId = escapeHtml(g.id);
+      return '<div class="grp-wa-item" style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem .85rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px">' +
+        '<div class="grp-wa-name" style="font-weight:600;font-size:.88rem;color:var(--text-main,#fff);word-break:break-word;overflow-wrap:anywhere;line-height:1.35;flex:1;padding-right:.4rem">' + safeName + '</div>' +
+        '<button type="button" class="grp-wa-add" data-name="' + safeName + '" data-id="' + safeId + '" style="width:36px;height:36px;border-radius:8px;border:1px solid rgba(59,130,246,.3);background:rgba(59,130,246,.1);color:#3b82f6;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;flex-shrink:0" onclick="addWaGroupFromEl(this)" title="Adicionar grupo">' +
+          '<i class="bi bi-plus-lg" style="font-size:1rem"></i>' +
+        '</button>' +
+      '</div>';
+    }).join('') + '</div>';
+}
+
+async function loadWaGroups(forceRefresh) {
+  var container = document.getElementById('wa-groups-list');
+  container.innerHTML = '<div class="grp-loading" style="padding:.5rem 0;font-size:.82rem"><div class="spinner-border spinner-border-sm"></div> Buscando grupos no WhatsApp...</div>';
+  try {
+    var url = '/api/groups/whatsapp' + (forceRefresh ? '?refresh=1' : '');
+    var r = await fetch(url);
+    var data = await r.json();
+    if (!data.groups || data.groups.length === 0) {
+      var err = data.error ? ' (' + data.error + ')' : '';
+      container.innerHTML = '<div class="grp-alert grp-alert-err" style="margin:0;font-size:.82rem"><i class="bi bi-exclamation-triangle"></i> Nenhum grupo encontrado' + err + '. Verifique se o WhatsApp está conectado e se você participa de grupos.</div>';
+      return;
+    }
+    _loadedWaGroups = data.groups;
+
+    var filterHtml = '<div style="margin-bottom:.6rem;display:flex;gap:.4rem;align-items:center">' +
+      '<input type="text" class="grp-input" style="flex:1;font-size:.82rem;padding:.4rem .75rem" placeholder="🔎 Digite para filtrar ' + data.groups.length + ' grupo(s)..." oninput="filterWaGroups(this.value)">' +
+      '<button type="button" class="grp-bulk-btn ghost" style="padding:.38rem .65rem;font-size:.78rem" onclick="loadWaGroups(true)" title="Forçar atualização"><i class="bi bi-arrow-clockwise"></i></button>' +
+    '</div><div id="wa-groups-items"></div>';
+
+    container.innerHTML = filterHtml;
+    renderWaGroupsList(_loadedWaGroups, document.getElementById('wa-groups-items'));
+  } catch(e) {
+    container.innerHTML = '<div class="grp-alert grp-alert-err" style="margin:0;font-size:.82rem"><i class="bi bi-x-circle"></i> Erro de conexão ao buscar grupos.</div>';
+  }
+}
+</script>
+`;
+%>
+<%- include('layout', { title, body }) %>

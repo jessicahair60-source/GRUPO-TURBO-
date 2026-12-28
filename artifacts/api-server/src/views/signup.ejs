@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teste Grátis — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <style>
+    .signup-wrap{display:flex;min-height:100svh;align-items:center;justify-content:center;padding:1.5rem;overflow-x:hidden}
+    .signup-card{width:100%;max-width:440px;background:var(--card-bg,rgba(255,255,255,.04));border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:1.25rem;padding:2rem 2rem 1.75rem;box-shadow:0 24px 64px rgba(0,0,0,.45)}
+
+    /* trial banner */
+    .trial-banner{
+      background:linear-gradient(135deg,rgba(255,26,140,.18),rgba(255,26,140,.08));
+      border:1px solid rgba(255,26,140,.3);
+      border-radius:.9rem;padding:1rem 1.25rem;
+      margin-bottom:1.5rem;
+      display:flex;align-items:center;gap:.9rem;
+    }
+    .trial-icon{
+      width:44px;height:44px;flex-shrink:0;
+      background:linear-gradient(135deg,#FF2D88,#C00067);
+      border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:1.1rem;color:#fff;
+    }
+    .trial-title{font-size:.95rem;font-weight:800;color:#fff;line-height:1.2}
+    .trial-desc{font-size:.72rem;color:rgba(255,255,255,.5);margin-top:.15rem}
+    .trial-features{
+      display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem;
+    }
+    .trial-feat{
+      font-size:.67rem;font-weight:600;
+      background:rgba(255,26,140,.12);border:1px solid rgba(255,26,140,.2);
+      color:rgba(255,255,255,.65);border-radius:20px;
+      padding:.18rem .65rem;
+      display:inline-flex;align-items:center;gap:.3rem;
+    }
+    .trial-feat i{color:#FF2D88}
+
+    .step-badge{display:inline-flex;align-items:center;gap:.35rem;background:rgba(255,79,163,.1);color:#FF2D88;font-size:.72rem;font-weight:600;padding:.3rem .75rem;border-radius:2rem;border:1px solid rgba(255,79,163,.2);margin-bottom:1.25rem;letter-spacing:.04em;text-transform:uppercase}
+
+    /* submit button */
+    .btn-signup{
+      width:100%;font-family:inherit;font-size:1rem;font-weight:800;
+      color:#fff;background:linear-gradient(135deg,#FF2D88,#C00067);
+      border:none;border-radius:12px;padding:1rem;
+      cursor:pointer;
+      box-shadow:0 6px 28px rgba(255,26,140,.45);
+      display:flex;align-items:center;justify-content:center;gap:.55rem;
+      transition:transform .18s,box-shadow .18s;
+      position:relative;overflow:hidden;
+    }
+    .btn-signup::after{content:'';position:absolute;top:0;left:-100%;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:shimmer 2.8s ease-in-out infinite}
+    @keyframes shimmer{0%{left:-100%}100%{left:220%}}
+    .btn-signup:hover{transform:translateY(-2px);box-shadow:0 10px 36px rgba(255,26,140,.6)}
+
+    .btn-login-link{
+      width:100%;font-family:inherit;font-size:.88rem;font-weight:600;
+      color:rgba(255,255,255,.5);background:transparent;
+      border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:.65rem;
+      cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.4rem;
+      transition:border-color .18s,color .18s;text-decoration:none;
+    }
+    .btn-login-link:hover{color:#fff;border-color:rgba(255,255,255,.25)}
+
+    .divider-text{position:relative;text-align:center;margin:1rem 0}
+    .divider-text::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,.08)}
+    .divider-text span{position:relative;background: #0B0D13;padding:0 .75rem;font-size:.7rem;color:rgba(255,255,255,.25);text-transform:uppercase;letter-spacing:.06em}
+  </style>
+</head>
+<body class="login-page">
+<div class="signup-wrap">
+  <div class="signup-card">
+
+    <!-- Header -->
+    <div class="text-center mb-4">
+      <div class="login-logo" style="width:52px;height:52px;margin:0 auto .75rem"><i class="bi bi-lightning-charge-fill" style="color:#fff;font-size:1.3rem"></i></div>
+      <h4 class="text-white fw-bold mb-1" style="letter-spacing:-.02em;font-size:1.35rem">Grupo<span style="color:#FF2D88">Turbo</span></h4>
+      <p style="color:rgba(255,255,255,.4);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;font-weight:500">Automação WhatsApp para negócios</p>
+    </div>
+
+    <!-- Trial highlight -->
+    <div class="trial-banner">
+      <div class="trial-icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+      <div style="flex:1">
+        <div class="trial-title">24 horas de teste grátis</div>
+        <div class="trial-desc">Sem cartão de crédito</div>
+        <div style="font-size:.72rem;color:rgba(255,255,255,.55);margin-top:.4rem;margin-bottom:.55rem;line-height:1.5">
+          Experimente gratuitamente e tenha acesso a:
+        </div>
+        <div class="trial-features">
+          <span class="trial-feat"><i class="bi bi-check-circle-fill"></i> 5 mensagens de agendamento</span>
+          <span class="trial-feat"><i class="bi bi-check-circle-fill"></i> 5 grupos</span>
+          <span class="trial-feat"><i class="bi bi-check-circle-fill"></i> Suporte</span>
+        </div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.35);margin-top:.55rem;line-height:1.45">
+          Aproveite até 24 horas para conhecer todos os recursos da plataforma.
+        </div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <% if (error) { %>
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="font-size:.84rem;border-radius:.6rem">
+      <i class="bi bi-exclamation-circle-fill"></i> <%= error %>
+    </div>
+    <% } %>
+
+    <!-- Form -->
+    <form method="POST" action="/signup" data-no-ajax>
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.8rem">Nome</label>
+        <div class="input-group">
+          <span class="input-group-text" style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted)"><i class="bi bi-person-fill"></i></span>
+          <input type="text" name="name" class="form-control" placeholder="Seu nome ou nome do negócio" required autocomplete="name">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.8rem">WhatsApp <span style="color:rgba(255,255,255,.35);font-weight:400">(com DDD)</span></label>
+        <div class="input-group">
+          <span class="input-group-text" style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted)"><i class="bi bi-whatsapp"></i></span>
+          <input type="tel" name="phone" class="form-control" placeholder="(11) 99999-9999" required autocomplete="tel">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.8rem">E-mail</label>
+        <div class="input-group">
+          <span class="input-group-text" style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted)"><i class="bi bi-envelope-fill"></i></span>
+          <input type="email" name="email" class="form-control" placeholder="seu@email.com" required autocomplete="email">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.8rem">Senha</label>
+        <div class="input-group">
+          <span class="input-group-text" style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted)"><i class="bi bi-lock"></i></span>
+          <input type="password" name="password" class="form-control" placeholder="Mínimo 6 caracteres" required autocomplete="new-password">
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" style="font-size:.8rem">Confirmar senha</label>
+        <div class="input-group">
+          <span class="input-group-text" style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted)"><i class="bi bi-lock-fill"></i></span>
+          <input type="password" name="confirm_password" class="form-control" placeholder="Repita a senha" required autocomplete="new-password">
+        </div>
+      </div>
+
+      <!-- PRIMARY CTA -->
+      <button type="submit" class="btn-signup mb-2">
+        <i class="bi bi-rocket-takeoff-fill"></i>
+        Iniciar teste grátis
+      </button>
+
+      <p class="text-center mb-0" style="font-size:.7rem;color:rgba(255,255,255,.28);margin-bottom:.85rem !important">
+        <i class="bi bi-shield-fill-check me-1" style="color:rgba(255,26,140,.6)"></i>Sem cobrança agora · Após o teste R$&nbsp;99/mês
+      </p>
+    </form>
+
+    <!-- DIVIDER -->
+    <div class="divider-text"><span>ou</span></div>
+
+    <!-- SECONDARY: já tem conta -->
+    <a href="/login" class="btn-login-link">
+      <i class="bi bi-box-arrow-in-right"></i>
+      Já tenho conta — entrar
+    </a>
+
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

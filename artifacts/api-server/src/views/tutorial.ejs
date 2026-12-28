@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tutorial — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Poppins',sans-serif;background:#130B07;color:#fff;min-height:100svh;overflow-x:hidden;display:flex;flex-direction:column}
+
+    /* ── top bar ── */
+    .tp-bar{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.25rem;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;z-index:10}
+    .tp-brand{font-weight:700;font-size:1rem;color:#FF2D88}
+    .tp-brand span{color:#fff;font-weight:500}
+    .tp-back{text-decoration:none;color:rgba(255,255,255,.45);font-size:.8rem;display:flex;align-items:center;gap:.35rem;transition:color .2s}
+    .tp-back:hover{color:#FF2D88}
+
+    /* ── progress ── */
+    .tp-progress{height:3px;background:rgba(255,255,255,.08);position:relative;flex-shrink:0}
+    .tp-progress-fill{height:100%;background:linear-gradient(90deg,#FF2D88,#E0187A);transition:width .4s ease;width:0}
+
+    /* ── player ── */
+    .tp-player{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+    /* background glow */
+    .tp-glow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+    .tp-glow::before{content:'';position:absolute;width:60vw;height:60vw;border-radius:50%;background:radial-gradient(circle,#FF2D8888,transparent 70%);left:-15vw;top:-15vw;animation:glowMove 8s ease-in-out infinite alternate;opacity:.18}
+    .tp-glow::after{content:'';position:absolute;width:40vw;height:40vw;border-radius:50%;background:radial-gradient(circle,#E0187A88,transparent 70%);right:-10vw;bottom:-10vw;animation:glowMove2 10s ease-in-out infinite alternate;opacity:.12}
+    @keyframes glowMove{0%{transform:translate(0,0)}100%{transform:translate(8vw,6vh)}}
+    @keyframes glowMove2{0%{transform:translate(0,0)}100%{transform:translate(-6vw,-4vh)}}
+
+    /* ── splash (initial state) ── */
+    .tp-splash{text-align:center;padding:2rem;z-index:5;transition:opacity .5s,transform .5s}
+    .tp-splash.hidden{opacity:0;transform:scale(.96);pointer-events:none}
+    .tp-logo{font-size:2rem;font-weight:800;margin-bottom:.5rem}
+    .tp-logo em{color:#FF2D88;font-style:normal}
+    .tp-tagline{color:rgba(255,255,255,.45);font-size:.85rem;margin-bottom:2rem}
+    .tp-play-btn{background:linear-gradient(135deg,#FF2D88,#E0187A);border:none;color:#fff;font-family:inherit;font-weight:700;font-size:1rem;padding:.85rem 2.5rem;border-radius:3rem;cursor:pointer;display:inline-flex;align-items:center;gap:.6rem;box-shadow:0 0 32px #FF2D8866;transition:transform .15s,box-shadow .15s}
+    .tp-play-btn:hover{transform:scale(1.04);box-shadow:0 0 44px #FF2D8888}
+    .tp-play-btn i{font-size:1.2rem}
+
+    /* ── scenes ── */
+    .tp-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;opacity:0;transform:translateX(40px);pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+    .tp-scene.active{opacity:1;transform:translateX(0);pointer-events:auto}
+    .tp-scene.out{opacity:0;transform:translateX(-40px)}
+
+    .sc-step-badge{background:rgba(255,79,163,.18);color:#FF2D88;font-size:.7rem;font-weight:700;padding:.25rem .75rem;border-radius:2rem;border:1px solid rgba(255,79,163,.3);margin-bottom:.75rem;letter-spacing:.05em;text-transform:uppercase}
+    .sc-title{font-size:1.3rem;font-weight:700;text-align:center;margin-bottom:.3rem}
+    .sc-subtitle{font-size:.8rem;color:rgba(255,255,255,.45);text-align:center;margin-bottom:1.25rem}
+
+    /* mock phone frame */
+    .sc-phone{width:min(280px,70vw);background:#111;border-radius:1.5rem;overflow:hidden;border:2px solid rgba(255,79,163,.25);box-shadow:0 8px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04)}
+    .sc-phone-bar{height:2.5rem;background:rgba(255,79,163,.1);display:flex;align-items:center;padding:0 1rem;font-size:.72rem;color:rgba(255,255,255,.5);border-bottom:1px solid rgba(255,255,255,.06);gap:.5rem}
+    .sc-phone-bar i{color:#FF2D88;font-size:.9rem}
+    .sc-phone-body{padding:1rem}
+
+    /* mock UI elements */
+    .mock-field{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:.6rem;padding:.6rem .85rem;font-size:.75rem;color:rgba(255,255,255,.35);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+    .mock-field i{color:#FF2D88;font-size:.85rem}
+    .mock-btn{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none;border-radius:.6rem;padding:.65rem;font-family:inherit;font-size:.78rem;font-weight:600;width:100%;text-align:center;cursor:default}
+    .mock-nav{display:flex;flex-direction:column;gap:.1rem}
+    .mock-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border-radius:.5rem;font-size:.75rem;color:rgba(255,255,255,.45);transition:background .2s}
+    .mock-nav-item.active{background:rgba(255,79,163,.15);color:#FF2D88;font-weight:600}
+    .mock-nav-item i{font-size:.9rem}
+    .mock-arrow{display:inline-flex;color:#FF2D88;font-size:1.4rem;animation:bounce 1s ease-in-out infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    .mock-textarea{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:.6rem;padding:.6rem .85rem;font-size:.72rem;color:rgba(255,255,255,.6);min-height:3.5rem;line-height:1.5;margin-bottom:.6rem}
+    .mock-time-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem}
+    .mock-time-label{font-size:.72rem;color:rgba(255,255,255,.45);flex:1}
+    .mock-time-val{background:rgba(255,79,163,.12);border:1px solid rgba(255,79,163,.3);color:#FF2D88;font-weight:600;font-size:.8rem;padding:.3rem .6rem;border-radius:.4rem}
+    .mock-success{display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:1rem 0}
+    .mock-check{width:3rem;height:3rem;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);display:flex;align-items:center;justify-content:center;font-size:1.4rem;animation:popIn .4s cubic-bezier(.17,.67,.26,1.26)}
+    @keyframes popIn{0%{transform:scale(0)}100%{transform:scale(1)}}
+    .mock-success-txt{font-size:.78rem;color:#4ade80;font-weight:600}
+    .mock-success-sub{font-size:.72rem;color:rgba(255,255,255,.4);text-align:center}
+    .mock-plus-btn{background:rgba(255,79,163,.15);border:1.5px dashed #FF2D88;border-radius:.6rem;padding:.6rem;font-size:.78rem;color:#FF2D88;font-weight:600;display:flex;align-items:center;justify-content:center;gap:.4rem;margin-bottom:.6rem;animation:pulsePink 1.5s ease-in-out infinite}
+    @keyframes pulsePink{0%,100%{box-shadow:0 0 0 0 rgba(255,79,163,.4)}50%{box-shadow:0 0 0 6px rgba(255,79,163,0)}}
+
+    /* caption bar */
+    .tp-caption{position:absolute;bottom:5rem;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);padding:.55rem 1.1rem;border-radius:2rem;font-size:.78rem;color:#fff;white-space:nowrap;max-width:90vw;white-space:normal;text-align:center;line-height:1.4;opacity:0;transition:opacity .4s;pointer-events:none}
+    .tp-caption.show{opacity:1}
+
+    /* ── bottom controls ── */
+    .tp-controls{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.25rem;background:rgba(255,255,255,.025);border-top:1px solid rgba(255,255,255,.07);flex-shrink:0;z-index:10;gap:.75rem}
+    .tp-scene-label{font-size:.75rem;color:rgba(255,255,255,.35);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tp-ctrl-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.7);font-family:inherit;font-size:.78rem;padding:.45rem .9rem;border-radius:2rem;cursor:pointer;display:flex;align-items:center;gap:.35rem;transition:background .2s,color .2s;white-space:nowrap}
+    .tp-ctrl-btn:hover{background:rgba(255,79,163,.2);color:#FF2D88;border-color:rgba(255,79,163,.4)}
+    .tp-ctrl-btn.active{background:rgba(255,79,163,.25);color:#FF2D88;border-color:#FF2D88}
+    .tp-ctrl-btn.pink{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border-color:transparent;font-weight:600}
+    .tp-ctrl-btn.pink:hover{opacity:.9}
+
+    /* outro scene */
+    .sc-outro{text-align:center}
+    .sc-outro-logo{font-size:2.2rem;font-weight:800;margin-bottom:.4rem}
+    .sc-outro-logo em{color:#FF2D88;font-style:normal}
+    .sc-outro-tag{color:rgba(255,255,255,.5);font-size:.85rem;margin-bottom:.5rem}
+    .sc-outro-rocket{font-size:2.5rem;animation:rockUp .8s ease-in-out infinite alternate}
+    @keyframes rockUp{0%{transform:translateY(0) rotate(-10deg)}100%{transform:translateY(-10px) rotate(10deg)}}
+
+    /* recording indicator */
+    .tp-rec-dot{width:.55rem;height:.55rem;border-radius:50%;background:#ef4444;display:inline-block;animation:blink 1s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="tp-bar">
+  <a href="/dashboard" class="tp-back"><i class="bi bi-chevron-left"></i> Voltar</a>
+  <div class="tp-brand">Grupo<em>Turbo</em> <span style="font-size:.75rem;opacity:.5">— Tutorial</span></div>
+  <div style="width:60px"></div>
+</div>
+
+<!-- Progress bar -->
+<div class="tp-progress"><div class="tp-progress-fill" id="progressFill"></div></div>
+
+<!-- Player area -->
+<div class="tp-player">
+  <div class="tp-glow"></div>
+
+  <!-- Splash -->
+  <div class="tp-splash" id="splash">
+    <div class="tp-logo">Grupo<em>Turbo</em></div>
+    <div class="tp-tagline">Tutorial completo com narração</div>
+    <button class="tp-play-btn" id="startBtn">
+      <i class="bi bi-play-circle-fill"></i> Iniciar Tutorial
+    </button>
+  </div>
+
+  <!-- Scene 1: Intro -->
+  <div class="tp-scene" id="scene-0">
+    <div class="sc-step-badge">Bem-vinda</div>
+    <div class="sc-title">Grupo Turbo</div>
+    <div class="sc-subtitle">Automatize seus grupos do WhatsApp</div>
+    <div style="font-size:3rem;margin-top:.5rem;animation:rockUp .8s ease-in-out infinite alternate">⚡</div>
+  </div>
+
+  <!-- Scene 2: Login -->
+  <div class="tp-scene" id="scene-1">
+    <div class="sc-step-badge">Passo 1</div>
+    <div class="sc-title">Faça login</div>
+    <div class="sc-subtitle">Entre com seu e-mail e senha</div>
+    <div class="sc-phone">
+      <div class="sc-phone-bar"><i class="bi bi-lock-fill"></i> Login</div>
+      <div class="sc-phone-body">
+        <div class="mock-field"><i class="bi bi-envelope-fill"></i> seu@email.com</div>
+        <div class="mock-field"><i class="bi bi-shield-lock-fill"></i> ••••••••</div>
+        <div class="mock-btn">Entrar agora</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 3: Dashboard / nav -->
+  <div class="tp-scene" id="scene-2">
+    <div class="sc-step-badge">Passo 2</div>
+    <div class="sc-title">Acesse Publicações</div>
+    <div class="sc-subtitle">Toque em "Publicações" no menu</div>
+    <div class="sc-phone">
+      <div class="sc-phone-bar"><i class="bi bi-speedometer2"></i> Menu</div>
+      <div class="sc-phone-body">
+        <div class="mock-nav">
+          <div class="mock-nav-item"><i class="bi bi-speedometer2"></i> Dashboard</div>
+          <div class="mock-nav-item active"><i class="bi bi-chat-dots-fill"></i> Publicações <span class="mock-arrow" style="margin-left:auto">←</span></div>
+          <div class="mock-nav-item"><i class="bi bi-people-fill"></i> Grupos</div>
+          <div class="mock-nav-item"><i class="bi bi-whatsapp"></i> WhatsApp</div>
+          <div class="mock-nav-item"><i class="bi bi-bar-chart-line-fill"></i> Relatórios</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 4: Nova mensagem -->
+  <div class="tp-scene" id="scene-3">
+    <div class="sc-step-badge">Passo 3</div>
+    <div class="sc-title">Nova Mensagem</div>
+    <div class="sc-subtitle">Clique no botão para criar</div>
+    <div class="sc-phone">
+      <div class="sc-phone-bar"><i class="bi bi-chat-dots-fill"></i> Publicações</div>
+      <div class="sc-phone-body">
+        <div class="mock-plus-btn"><i class="bi bi-plus-lg"></i> Nova Mensagem</div>
+        <div style="font-size:.72rem;color:rgba(255,255,255,.35);text-align:center;margin-top:.5rem">Nenhuma mensagem criada ainda</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 5: Form -->
+  <div class="tp-scene" id="scene-4">
+    <div class="sc-step-badge">Passo 4</div>
+    <div class="sc-title">Escreva e agende</div>
+    <div class="sc-subtitle">Defina o texto e o horário de envio</div>
+    <div class="sc-phone">
+      <div class="sc-phone-bar"><i class="bi bi-pencil-fill"></i> Nova Mensagem</div>
+      <div class="sc-phone-body">
+        <div class="mock-textarea">Olá! Hoje temos promoção especial 🌸 Venha nos visitar!</div>
+        <div class="mock-time-row">
+          <span class="mock-time-label"><i class="bi bi-clock-fill" style="color:#FF2D88"></i> Horário</span>
+          <span class="mock-time-val">08:30</span>
+        </div>
+        <div class="mock-btn">Salvar Mensagem</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 6: Confirmação -->
+  <div class="tp-scene" id="scene-5">
+    <div class="sc-step-badge">Passo 5</div>
+    <div class="sc-title">Agendado com sucesso!</div>
+    <div class="sc-subtitle">Será enviado automaticamente nos grupos</div>
+    <div class="sc-phone">
+      <div class="sc-phone-bar"><i class="bi bi-check-circle-fill" style="color:#4ade80"></i> Confirmado</div>
+      <div class="sc-phone-body">
+        <div class="mock-success">
+          <div class="mock-check">✓</div>
+          <div class="mock-success-txt">Mensagem agendada!</div>
+          <div class="mock-success-sub">Será enviada às 08:30 para todos os grupos ativos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 7: Outro -->
+  <div class="tp-scene" id="scene-6">
+    <div class="sc-outro">
+      <div class="sc-outro-logo">Grupo<em>Turbo</em></div>
+      <div class="sc-outro-tag">Seu WhatsApp no piloto automático</div>
+      <div class="sc-outro-rocket"><i class="bi bi-rocket-takeoff-fill" style="color:#FF2D88"></i></div>
+    </div>
+  </div>
+
+  <!-- Caption -->
+  <div class="tp-caption" id="caption"></div>
+</div>
+
+<!-- Bottom controls -->
+<div class="tp-controls">
+  <span class="tp-scene-label" id="sceneLabel">—</span>
+  <button class="tp-ctrl-btn" id="muteBtn" style="display:none"><i class="bi bi-volume-up-fill"></i> Som</button>
+  <button class="tp-ctrl-btn" id="recordBtn" style="display:none"><i class="bi bi-record-circle"></i> Gravar</button>
+  <a class="tp-ctrl-btn" id="downloadBtn" style="display:none" href="#"><i class="bi bi-download"></i> Baixar</a>
+</div>
+
+<script>
+const SCENES = [
+  { label: 'Introdução',      audio: '/audio/scene1_intro.mp3',     caption: 'Olá! Bem-vinda ao Grupo Turbo. Veja como é fácil automatizar suas mensagens.' },
+  { label: 'Passo 1 — Login', audio: '/audio/scene2_login.mp3',     caption: 'Passo 1: Acesse o app e faça login com seu e-mail e senha cadastrados.' },
+  { label: 'Passo 2 — Menu',  audio: '/audio/scene3_dashboard.mp3', caption: 'Passo 2: No menu lateral, toque em "Publicações".' },
+  { label: 'Passo 3 — Nova',  audio: '/audio/scene4_nova.mp3',      caption: 'Passo 3: Clique em "+ Nova Mensagem" para criar seu conteúdo.' },
+  { label: 'Passo 4 — Form',  audio: '/audio/scene5_form.mp3',      caption: 'Passo 4: Escreva sua mensagem e defina o horário de envio automático.' },
+  { label: 'Passo 5 — Pronto',audio: '/audio/scene6_confirm.mp3',   caption: 'Pronto! Sua mensagem está agendada e será enviada automaticamente para todos os grupos.' },
+  { label: 'Encerramento',    audio: '/audio/scene7_outro.mp3',     caption: 'Grupo Turbo — seu WhatsApp no piloto automático!' },
+];
+
+let currentIdx = -1;
+let currentAudio = null;
+let muted = false;
+let mediaRecorder = null;
+let recordChunks = [];
+let isRecording = false;
+
+const splash      = document.getElementById('splash');
+const progressFill= document.getElementById('progressFill');
+const captionEl   = document.getElementById('caption');
+const sceneLabel  = document.getElementById('sceneLabel');
+const muteBtn     = document.getElementById('muteBtn');
+const recordBtn   = document.getElementById('recordBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+function showScene(idx) {
+  // hide old
+  if (currentIdx >= 0) {
+    const old = document.getElementById('scene-' + currentIdx);
+    if (old) { old.classList.remove('active'); old.classList.add('out'); setTimeout(()=>old.classList.remove('out'), 500); }
+  }
+  currentIdx = idx;
+  const el = document.getElementById('scene-' + idx);
+  if (!el) return;
+  el.classList.add('active');
+
+  const sc = SCENES[idx];
+  sceneLabel.textContent = sc.label;
+  progressFill.style.width = ((idx + 1) / SCENES.length * 100) + '%';
+
+  // caption
+  captionEl.textContent = sc.caption;
+  captionEl.classList.remove('show');
+  setTimeout(() => captionEl.classList.add('show'), 300);
+
+  // audio
+  if (currentAudio) { currentAudio.pause(); currentAudio.currentTime = 0; }
+  const audio = new Audio(sc.audio);
+  audio.muted = muted;
+  currentAudio = audio;
+  audio.play().catch(()=>{});
+  audio.addEventListener('ended', () => {
+    if (idx + 1 < SCENES.length) {
+      setTimeout(() => showScene(idx + 1), 400);
+    } else {
+      // finished
+      captionEl.textContent = 'Tutorial concluído!';
+      downloadBtn.style.display = 'flex';
+      if (isRecording) stopRecording();
+    }
+  });
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  splash.classList.add('hidden');
+  muteBtn.style.display = 'flex';
+  recordBtn.style.display = 'flex';
+  setTimeout(() => showScene(0), 500);
+});
+
+// Mute toggle
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  if (currentAudio) currentAudio.muted = muted;
+  muteBtn.innerHTML = muted
+    ? '<i class="bi bi-volume-mute-fill"></i> Mudo'
+    : '<i class="bi bi-volume-up-fill"></i> Som';
+  muteBtn.classList.toggle('active', muted);
+});
+
+// Record screen
+recordBtn.addEventListener('click', async () => {
+  if (isRecording) { stopRecording(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+    recordChunks = [];
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordChunks, { type: 'video/webm' });
+      const url  = URL.createObjectURL(blob);
+      downloadBtn.href = url;
+      downloadBtn.download = 'tutorial-grupo-turbo.webm';
+      downloadBtn.style.display = 'flex';
+      downloadBtn.classList.add('pink');
+      downloadBtn.innerHTML = '<i class="bi bi-download"></i> Baixar Vídeo';
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    recordBtn.innerHTML = '<span class="tp-rec-dot"></span> Parar';
+    recordBtn.classList.add('active');
+  } catch(e) {
+    alert('Não foi possível iniciar a gravação. Tente pela aba do browser.');
+  }
+});
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  isRecording = false;
+  recordBtn.innerHTML = '<i class="bi bi-record-circle"></i> Gravar';
+  recordBtn.classList.remove('active');
+}
+</script>
+</body>
+</html>

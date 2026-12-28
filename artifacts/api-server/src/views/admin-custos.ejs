@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custos & Uso — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <script src="/js/toast.js"></script>
+  <script src="/js/ajax-forms.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+    .adm-wrap{display:flex;min-height:100dvh}
+
+    /* sidebar */
+    .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh;overflow-y:auto}
+    .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+    .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+    .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff;line-height:1.1}
+    .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35);font-weight:400}
+    .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+    .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+    .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+    .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+    .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+    .adm-sidebar-footer{padding:.75rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+
+    /* main */
+    .adm-main{flex:1;min-width:0;padding:2rem;overflow-x:hidden}
+    .adm-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+    .adm-title{font-size:1.3rem;font-weight:700;color:#fff}
+    .adm-title span{color:#FF2D88}
+    .adm-subtitle{font-size:.78rem;color:rgba(255,255,255,.35);margin-top:.1rem}
+
+    /* section */
+    .adm-section{background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.07);border-radius:1rem;overflow:hidden;margin-bottom:1.5rem}
+    .adm-section-header{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.25rem;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap;gap:.5rem}
+    .adm-section-title{font-size:.87rem;font-weight:600;color:#fff;display:flex;align-items:center;gap:.5rem}
+    .adm-section-title i{color:#FF2D88}
+
+    /* mini cards */
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.85rem;padding:1rem 1.25rem}
+    .mini-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:.75rem;padding:.85rem 1rem;position:relative;overflow:hidden}
+    .mini-num{font-size:1.45rem;font-weight:800;line-height:1;margin-bottom:.18rem}
+    .mini-label{font-size:.69rem;color:rgba(255,255,255,.38);font-weight:500}
+    .mini-sub{font-size:.63rem;color:rgba(255,255,255,.22);margin-top:.18rem}
+    .mini-icon{position:absolute;top:.7rem;right:.85rem;font-size:.95rem;opacity:.4}
+
+    /* gauges */
+    .gauge-bg{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-top:.3rem}
+    .gauge-fill{height:100%;border-radius:2px}
+    .g-ok{background:linear-gradient(90deg,#22c55e,#16a34a)}
+    .g-warn{background:linear-gradient(90deg,#f59e0b,#d97706)}
+    .g-crit{background:linear-gradient(90deg,#ef4444,#dc2626)}
+
+    /* colors */
+    .c-green{color:#22c55e} .c-red{color:#f87171} .c-blue{color:#60a5fa}
+    .c-yellow{color:#f59e0b} .c-pink{color:#FF2D88} .c-purple{color:#a78bfa} .c-dim{color:rgba(255,255,255,.33)}
+
+    /* tables */
+    table{width:100%;border-collapse:collapse;font-size:.76rem}
+    thead tr{border-bottom:1px solid rgba(255,255,255,.07)}
+    thead th{padding:.55rem .8rem;color:rgba(255,255,255,.3);font-weight:600;text-transform:uppercase;font-size:.61rem;letter-spacing:.05em;white-space:nowrap}
+    tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+    tbody tr:hover{background:rgba(255,255,255,.02)}
+    tbody tr:last-child{border-bottom:none}
+    td{padding:.6rem .8rem;vertical-align:middle}
+    .num-cell{text-align:right;white-space:nowrap}
+
+    /* scale badges */
+    .sbadge{display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .5rem;border-radius:2rem;font-size:.65rem;font-weight:700;white-space:nowrap}
+    .s-ok{background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.25)}
+    .s-warn{background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .s-crit{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+
+    /* tenant table */
+    .badge-status{display:inline-flex;align-items:center;gap:.25rem;padding:.18rem .48rem;border-radius:2rem;font-size:.65rem;font-weight:600;white-space:nowrap}
+    .badge-active{background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25)}
+    .badge-trial{background:rgba(167,139,250,.12);color:#a78bfa;border:1px solid rgba(167,139,250,.25)}
+    .badge-pending{background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .badge-suspended{background:rgba(107,114,128,.12);color:#9ca3af;border:1px solid rgba(107,114,128,.2)}
+    .wa-dot{width:.45rem;height:.45rem;border-radius:50%;display:inline-block;margin-right:.2rem}
+    .wa-on{background:#22c55e;box-shadow:0 0 4px rgba(34,197,94,.5)}
+    .wa-off{background:rgba(255,255,255,.15)}
+    .score-bar-bg{height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-top:.3rem;min-width:60px}
+    .score-bar-fill{height:100%;background:linear-gradient(90deg,#FF2D88,#E0187A);border-radius:2px}
+
+    /* item cost breakdown (small mini-bars inside cells) */
+    .item-bar{height:3px;border-radius:2px;margin-top:.2rem}
+
+    /* reco cards */
+    .reco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;padding:1.1rem 1.25rem}
+    .reco-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:.75rem;padding:.9rem 1rem}
+    .reco-card h6{font-size:.81rem;font-weight:700;margin-bottom:.55rem;display:flex;align-items:center;gap:.4rem}
+    .reco-card ul{margin:0;padding-left:1.1rem;font-size:.74rem;color:rgba(255,255,255,.45);line-height:1.9}
+    .reco-card ul li strong{color:rgba(255,255,255,.72)}
+
+    /* top consumer */
+    .top-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:1rem;padding:1.1rem 1.25rem}
+    .top-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:.75rem;padding:.95rem}
+
+    /* note box */
+    .note-box{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);border-radius:.65rem;padding:.75rem 1rem;font-size:.73rem;color:rgba(255,255,255,.42);line-height:1.7;margin-bottom:1.2rem}
+    .note-box strong{color:#f59e0b}
+
+    /* totals footer */
+    .totals-row{display:flex;gap:1.4rem;padding:.8rem 1.25rem;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap;justify-content:flex-end;font-size:.76rem;background:rgba(255,255,255,.015)}
+
+    /* section divider */
+    .sec-div{font-size:.68rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:1.6rem 0 .7rem;display:flex;align-items:center;gap:.55rem}
+    .sec-div::before,.sec-div::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.07)}
+
+    /* cost waterfall row */
+    .waterfall{display:flex;gap:.3rem;align-items:flex-end;height:40px;padding:0 1.25rem 1rem}
+    .wf-bar{flex:1;border-radius:3px 3px 0 0;min-width:12px;display:flex;align-items:flex-end;justify-content:center}
+
+    @media(max-width:900px){
+      .adm-sidebar{display:none}
+      .adm-main{padding:1rem}
+      .card-grid{grid-template-columns:1fr 1fr}
+      thead th:nth-child(n+6){display:none}
+      td:nth-child(n+6):not(:last-child){display:none}
+    }
+  </style>
+</head>
+<body>
+<div class="adm-wrap">
+
+  <!-- Sidebar -->
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-people-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Grupo<span style="color:#FF2D88">Turbo</span></div>
+        <div class="adm-brand-sub">Super Admin</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Painel</div>
+      <a class="adm-nav-item" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <div class="adm-nav-section">Clientes</div>
+      <a class="adm-nav-item" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <div class="adm-nav-section">Finanças</div>
+      <a class="adm-nav-item active" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <div class="adm-nav-section">Sistema</div>
+      <a class="adm-nav-item" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item" href="/" target="_blank"><i class="bi bi-megaphone-fill" style="color:#FF2D88"></i> Página de vendas</a>
+      <a class="adm-nav-item" href="/dashboard"><i class="bi bi-box-arrow-right"></i> Ver o app</a>
+    </nav>
+    <div class="adm-sidebar-footer">
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="adm-nav-item" style="color:rgba(239,68,68,.7)"><i class="bi bi-power"></i> Sair</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="adm-main">
+
+    <div class="adm-topbar">
+      <div>
+        <div class="adm-title">Custos <span>&amp; Uso</span></div>
+        <div class="adm-subtitle">Análise detalhada por componente · dados medidos neste servidor · plano R$<%= PLAN_PRICE.toFixed(2).replace('.',',') %>/mês</div>
+      </div>
+      <a href="/admin/custos" style="display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .85rem;border-radius:.55rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.4);text-decoration:none;font-size:.74rem;font-weight:600">
+        <i class="bi bi-arrow-clockwise"></i> Atualizar
+      </a>
+    </div>
+
+    <%
+      var R = function(v){ return 'R$\u00a0' + Number(v).toFixed(2).replace('.',','); };
+      var fmtKB = function(b){
+        b=Number(b);
+        if(b>=1073741824) return (b/1073741824).toFixed(1)+' GB';
+        if(b>=1048576)    return (b/1048576).toFixed(1)+' MB';
+        if(b>=1024)       return (b/1024).toFixed(1)+' KB';
+        return b+' B';
+      };
+      var fmtMB = function(mb){ mb=Number(mb); if(mb>=1024) return (mb/1024).toFixed(1)+' GB'; return mb.toFixed(0)+' MB'; };
+      var activeCount = tenants.filter(function(t){ return t.subscription_status==='active'; }).length;
+      var memUsedPct  = Math.round((sysMemUsedMB/sysMemTotalMB)*100);
+      var gMemCls     = memUsedPct < 60 ? 'g-ok' : memUsedPct < 80 ? 'g-warn' : 'g-crit';
+      var gLdCls      = loadPct < 50 ? 'g-ok' : loadPct < 80 ? 'g-warn' : 'g-crit';
+      var totalMargin = totalRevenue > 0 ? ((totalProfit/totalRevenue)*100) : 0;
+      var capacidadeWA = Math.floor(sysMemFreeMB / WA_PER_MB);
+    %>
+
+    <!-- ══ 1. SAÚDE DO SERVIDOR ══════════════════════════════════════════ -->
+    <div class="sec-div"><i class="bi bi-cpu-fill" style="color:#FF2D88"></i> Saúde do Servidor em Tempo Real</div>
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-activity"></i> Recursos do servidor</div>
+        <span style="font-size:.68rem;color:rgba(255,255,255,.22)">Intel Xeon 8581C &middot; <%= cpuCores %> vCPU &middot; <%= sysMemTotalMB.toLocaleString('pt-BR') %> MB RAM</span>
+      </div>
+      <div class="card-grid">
+
+        <div class="mini-card">
+          <div class="mini-num c-blue"><%= sysMemUsedMB.toLocaleString('pt-BR') %> MB</div>
+          <div class="mini-label">RAM usada (sistema)</div>
+          <div style="font-size:.63rem;color:rgba(255,255,255,.28);margin-top:.1rem"><%= memUsedPct %>% de <%= fmtMB(sysMemTotalMB) %></div>
+          <div class="gauge-bg"><div class="gauge-fill <%= gMemCls %>" style="width:<%= memUsedPct %>%"></div></div>
+          <div class="mini-icon c-blue"><i class="bi bi-memory"></i></div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-num c-green"><%= sysMemFreeMB.toLocaleString('pt-BR') %> MB</div>
+          <div class="mini-label">RAM disponível</div>
+          <div class="mini-sub">Cabem mais ~<%= capacidadeWA %> sessões WA</div>
+          <div class="mini-icon c-green"><i class="bi bi-check-circle-fill"></i></div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-num c-purple"><%= procMemMB %> MB</div>
+          <div class="mini-label">App Node.js (RSS)</div>
+          <div class="mini-sub">Processo principal medido</div>
+          <div class="mini-icon c-purple"><i class="bi bi-braces"></i></div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-num" style="color:<%= loadPct<50?'#22c55e':loadPct<80?'#f59e0b':'#f87171' %>"><%= loadPct %>%</div>
+          <div class="mini-label">Carga CPU (1 min)</div>
+          <div style="font-size:.63rem;color:rgba(255,255,255,.28);margin-top:.1rem">load avg: <%= loadAvg[0].toFixed(2) %></div>
+          <div class="gauge-bg"><div class="gauge-fill <%= gLdCls %>" style="width:<%= loadPct %>%"></div></div>
+          <div class="mini-icon"><i class="bi bi-cpu" style="color:rgba(255,255,255,.3)"></i></div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-num" style="color:<%= waConnected>0?'#22c55e':'rgba(255,255,255,.3)' %>"><%= waConnected %></div>
+          <div class="mini-label">Sessões WA ativas</div>
+          <div class="mini-sub"><%= WA_PER_MB %> MB cada = <%= (waConnected*WA_PER_MB).toLocaleString('pt-BR') %> MB total</div>
+          <div class="mini-icon"><i class="bi bi-phone-fill" style="color:#22c55e;opacity:<%= waConnected>0?.65:.2 %>"></i></div>
+        </div>
+
+        <div class="mini-card">
+          <div class="mini-num c-yellow"><%= capacidadeWA %></div>
+          <div class="mini-label">WA adicionais possíveis</div>
+          <div class="mini-sub">com a RAM livre atual</div>
+          <div class="mini-icon c-yellow"><i class="bi bi-lightning-fill"></i></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ 2. RESUMO FINANCEIRO ATUAL ════════════════════════════════════ -->
+    <div class="sec-div"><i class="bi bi-cash-stack" style="color:#FF2D88"></i> Resumo Financeiro Atual</div>
+    <div class="adm-section">
+      <div class="card-grid">
+        <div class="mini-card">
+          <div class="mini-num c-green"><%= R(totalRevenue) %></div>
+          <div class="mini-label">Receita mensal</div>
+          <div class="mini-sub"><%= activeCount %> assinatura(s) ativa(s)</div>
+          <div class="mini-icon c-green"><i class="bi bi-cash-stack"></i></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-num c-red"><%= R(totalCost) %></div>
+          <div class="mini-label">Custo infra/mês</div>
+          <div class="mini-sub">Estimado (Replit + BD + CDN)</div>
+          <div class="mini-icon c-red"><i class="bi bi-server"></i></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-num" style="color:<%= totalProfit>=0?'#60a5fa':'#f59e0b' %>"><%= R(totalProfit) %></div>
+          <div class="mini-label">Lucro estimado/mês</div>
+          <div class="mini-sub">Margem: <%= totalMargin.toFixed(0) %>%</div>
+          <div class="mini-icon c-blue"><i class="bi bi-graph-up-arrow"></i></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-num c-pink"><%= totalMsgs30d.toLocaleString('pt-BR') %></div>
+          <div class="mini-label">Msgs enviadas (30d)</div>
+          <div class="mini-sub">Todas as contas</div>
+          <div class="mini-icon c-pink"><i class="bi bi-send-fill"></i></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-num c-purple"><%= fmtKB(totalDbBytes) %></div>
+          <div class="mini-label">BD estimado</div>
+          <div class="mini-sub">logs + msgs + grupos + config</div>
+          <div class="mini-icon c-purple"><i class="bi bi-database-fill"></i></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-num c-blue"><%= fmtKB(totalBkBytes) %></div>
+          <div class="mini-label">Backups WA (em BD)</div>
+          <div class="mini-sub">Sessões comprimidas</div>
+          <div class="mini-icon c-blue"><i class="bi bi-hdd-fill"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ 3. SIMULAÇÃO DE ESCALA — CUSTO ITEMIZADO ══════════════════════ -->
+    <div class="sec-div"><i class="bi bi-bar-chart-steps" style="color:#FF2D88"></i> Simulação de Escala — Custo Detalhado por Componente</div>
+
+    <div class="note-box">
+      <i class="bi bi-info-circle-fill" style="color:#f59e0b;margin-right:.4rem"></i>
+      <strong>Medições reais deste servidor &rarr; modelo de custo:</strong>
+      App Node = <strong><%= APP_BASE_MB %> MB RSS</strong> &nbsp;&bull;&nbsp;
+      WA/sessão (Chromium) = <strong><%= WA_PER_MB %> MB</strong> &nbsp;&bull;&nbsp;
+      WA ativo simultâneo = <strong><%= Math.round(WA_CONCUR*100) %>%</strong> dos clientes &nbsp;&bull;&nbsp;
+      Disco/cliente = <strong><%= DISK_MB_CLI %> MB</strong> (sessão 99MB + uploads 26MB) &nbsp;&bull;&nbsp;
+      BD/cliente/mês = <strong><%= DB_MB_TENANT %> MB</strong> &nbsp;&bull;&nbsp;
+      Taxa pagante = <strong><%= Math.round(PAY_RATE*100) %>%</strong> &nbsp;&bull;&nbsp;
+      Mensalidade = <strong>R$ <%= PLAN_PRICE.toFixed(2).replace('.',',') %></strong> &nbsp;&bull;&nbsp;
+      Preços VPS: Hetzner/Vultr/DigitalOcean
+    </div>
+
+    <!-- Main scaling table -->
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-table"></i> Projeção completa por escala</div>
+        <span style="font-size:.68rem;color:rgba(255,255,255,.25)">Custo por componente · por cliente · receita · margem</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" style="vertical-align:bottom">Clientes</th>
+              <th rowspan="2" style="vertical-align:bottom;text-align:center">WA<br>ativos</th>
+              <th rowspan="2" style="vertical-align:bottom">RAM<br>est.</th>
+              <th colspan="7" style="text-align:center;border-bottom:1px solid rgba(255,79,163,.3);color:#FF2D88;padding-bottom:.3rem">Custo mensal / cliente (estimado)</th>
+              <th rowspan="2" style="vertical-align:bottom;text-align:right">Total<br>Infra/mês</th>
+              <th rowspan="2" style="vertical-align:bottom;text-align:right">Receita<br>/mês</th>
+              <th rowspan="2" style="vertical-align:bottom;text-align:right">Lucro<br>/mês</th>
+              <th rowspan="2" style="vertical-align:bottom;text-align:right">Margem</th>
+              <th rowspan="2" style="vertical-align:bottom">Infra recomendada</th>
+            </tr>
+            <tr>
+              <th style="text-align:right;color:#a78bfa">RAM/WA</th>
+              <th style="text-align:right;color:#60a5fa">CPU</th>
+              <th style="text-align:right;color:#22c55e">PostgreSQL</th>
+              <th style="text-align:right;color:#f59e0b">Armazen.</th>
+              <th style="text-align:right;color:#A88F7E">Backups</th>
+              <th style="text-align:right;color:#38bdf8">Rede</th>
+              <th style="text-align:right;border-right:1px solid rgba(255,255,255,.06);color:#f87171">Total/cli</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% scaleSims.forEach(function(s){
+              var scCls  = s.replitOk ? 's-ok' : (s.ramMB > 12*1024 ? 's-crit' : 's-warn');
+              var scLbl  = s.replitOk ? 'OK agora' : (s.ramMB > 12*1024 ? 'Migrar urgente' : 'Upgrade necessário');
+              var scIcon = s.replitOk ? 'bi-check-lg' : (s.ramMB > 12*1024 ? 'bi-exclamation-triangle-fill' : 'bi-exclamation-circle');
+              var pClr   = s.profit >= 0 ? '#22c55e' : '#f87171';
+              var mClr   = s.margin >= 70 ? '#22c55e' : s.margin >= 40 ? '#f59e0b' : '#f87171';
+              var rClr   = s.ramMB > 16*1024 ? '#f87171' : s.ramMB > 4*1024 ? '#f59e0b' : '#22c55e';
+            %>
+            <tr>
+              <td><strong style="color:#fff;font-size:.88rem"><%= s.clients.toLocaleString('pt-BR') %></strong></td>
+              <td style="text-align:center;color:rgba(255,255,255,.55)"><%= s.waActive %></td>
+              <td><span style="color:<%= rClr %>;font-weight:600"><%= fmtMB(s.ramMB) %></span></td>
+              <td class="num-cell" style="color:#a78bfa"><%= R(s.item.ram) %></td>
+              <td class="num-cell" style="color:#60a5fa"><%= R(s.item.cpu) %></td>
+              <td class="num-cell" style="color:#22c55e"><%= R(s.item.pg) %></td>
+              <td class="num-cell" style="color:#f59e0b"><%= R(s.item.disk) %></td>
+              <td class="num-cell c-dim"><%= R(s.item.backup) %></td>
+              <td class="num-cell" style="color:#38bdf8"><%= R(s.item.net) %></td>
+              <td class="num-cell" style="border-right:1px solid rgba(255,255,255,.06)">
+                <strong class="c-red"><%= R(s.item.total) %></strong>
+              </td>
+              <td class="num-cell c-red" style="font-weight:700"><%= R(s.totalInfra) %></td>
+              <td class="num-cell c-green" style="font-weight:700"><%= R(s.revenue) %></td>
+              <td class="num-cell" style="color:<%= pClr %>;font-weight:800"><%= R(s.profit) %></td>
+              <td class="num-cell" style="color:<%= mClr %>;font-weight:800"><%= s.margin.toFixed(1) %>%</td>
+              <td>
+                <span class="sbadge <%= scCls %>"><i class="bi <%= scIcon %>"></i><%= scLbl %></span>
+                <div style="font-size:.63rem;color:rgba(255,255,255,.25);margin-top:.25rem"><%= s.infra.label %></div>
+                <div style="font-size:.61rem;color:rgba(255,255,255,.18)"><%= s.infra.note %></div>
+              </td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Migration alert -->
+      <div style="padding:.9rem 1.25rem;border-top:1px solid rgba(255,255,255,.06);background:rgba(245,158,11,.04)">
+        <div style="font-size:.74rem;color:rgba(255,255,255,.42);line-height:1.9">
+          <i class="bi bi-exclamation-triangle-fill" style="color:#f59e0b;margin-right:.35rem"></i>
+          <strong style="color:#f59e0b">Limite crítico do Replit atual:</strong>
+          ~<strong style="color:#fff"><%= Math.floor((sysMemFreeMB) / WA_PER_MB) %> sessões WA adicionais</strong> possíveis com a RAM livre agora.
+          A partir de <strong style="color:#fff">~15 clientes com WA ativo</strong>, o servidor atual precisará de upgrade.
+          Com <strong style="color:#fff">50+ clientes</strong>: migrar para VPS 16 GB ou
+          trocar <code style="color:#a78bfa;font-size:.68rem">whatsapp-web.js</code> por
+          <strong style="color:#a78bfa">Baileys</strong> (sem Chromium → 40 MB/sessão → 10× mais eficiente).
+        </div>
+      </div>
+    </div>
+
+    <!-- Cost per component visual breakdown for current scale -->
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-pie-chart-fill"></i> Composição do custo por componente (por cliente)</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Escala</th>
+              <th style="text-align:right">RAM / WA</th>
+              <th style="text-align:right">CPU</th>
+              <th style="text-align:right">PostgreSQL</th>
+              <th style="text-align:right">Armazen.</th>
+              <th style="text-align:right">Backup</th>
+              <th style="text-align:right">Rede</th>
+              <th style="text-align:right">Overhead</th>
+              <th style="text-align:right;font-weight:700;color:#fff">Total/cli</th>
+              <th style="text-align:right;color:#22c55e">Receita/cli</th>
+              <th style="text-align:right;color:#60a5fa">Margem</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% scaleSims.forEach(function(s){
+              var tot = s.item.total;
+              var pcts = {
+                ram:  Math.round((s.item.ram/tot)*100),
+                cpu:  Math.round((s.item.cpu/tot)*100),
+                pg:   Math.round((s.item.pg/tot)*100),
+                disk: Math.round((s.item.disk/tot)*100),
+                bk:   Math.round((s.item.backup/tot)*100),
+                net:  Math.round((s.item.net/tot)*100),
+                ov:   Math.round((s.item.overhead/tot)*100),
+              };
+              var mClr = s.margin >= 70 ? '#22c55e' : s.margin >= 40 ? '#f59e0b' : '#f87171';
+            %>
+            <tr>
+              <td><strong style="color:#fff"><%= s.clients.toLocaleString('pt-BR') %></strong> clientes</td>
+              <td class="num-cell">
+                <span style="color:#a78bfa;font-weight:600"><%= R(s.item.ram) %></span>
+                <div class="item-bar" style="width:<%= pcts.ram %>%;background:#a78bfa;opacity:.6"></div>
+                <div style="font-size:.6rem;color:rgba(255,255,255,.25)"><%= pcts.ram %>%</div>
+              </td>
+              <td class="num-cell">
+                <span style="color:#60a5fa"><%= R(s.item.cpu) %></span>
+                <div class="item-bar" style="width:<%= pcts.cpu %>%;background:#60a5fa;opacity:.6"></div>
+                <div style="font-size:.6rem;color:rgba(255,255,255,.25)"><%= pcts.cpu %>%</div>
+              </td>
+              <td class="num-cell">
+                <span style="color:#22c55e"><%= R(s.item.pg) %></span>
+                <div class="item-bar" style="width:<%= pcts.pg %>%;background:#22c55e;opacity:.6"></div>
+                <div style="font-size:.6rem;color:rgba(255,255,255,.25)"><%= pcts.pg %>%</div>
+              </td>
+              <td class="num-cell">
+                <span style="color:#f59e0b"><%= R(s.item.disk) %></span>
+                <div class="item-bar" style="width:<%= pcts.disk %>%;background:#f59e0b;opacity:.6"></div>
+                <div style="font-size:.6rem;color:rgba(255,255,255,.25)"><%= pcts.disk %>%</div>
+              </td>
+              <td class="num-cell c-dim"><%= R(s.item.backup) %></td>
+              <td class="num-cell" style="color:#38bdf8"><%= R(s.item.net) %></td>
+              <td class="num-cell c-dim"><%= R(s.item.overhead) %></td>
+              <td class="num-cell"><strong class="c-red"><%= R(s.item.total) %></strong></td>
+              <td class="num-cell c-green"><%= R(PLAN_PRICE) %></td>
+              <td class="num-cell" style="color:<%= mClr %>;font-weight:800"><%= s.margin.toFixed(1) %>%</td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ 4. DETALHAMENTO POR CLIENTE ════════════════════════════════════ -->
+    <div class="sec-div"><i class="bi bi-people-fill" style="color:#FF2D88"></i> Detalhamento por Cliente</div>
+
+    <div class="note-box">
+      <i class="bi bi-info-circle-fill" style="color:#f59e0b;margin-right:.35rem"></i>
+      <strong>Rateio de custo:</strong>
+      40% da infra dividido igualmente (overhead fixo) + 60% proporcional ao score de recursos
+      (msgs/30d × 0,1 + grupos × 2 + WA ativo × 20 + BD/KB × 0,05 + backup/KB × 0,02).
+    </div>
+
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-table"></i> Clientes (<%= tenants.length %>) — maior consumo primeiro</div>
+      </div>
+      <% if(tenants.length === 0){ %>
+      <div style="padding:3rem;text-align:center;color:rgba(255,255,255,.25);font-size:.84rem">
+        <i class="bi bi-people" style="font-size:2rem;display:block;margin-bottom:.75rem;color:rgba(255,79,163,.3)"></i>
+        Nenhum cliente cadastrado.
+      </div>
+      <% } else { %>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Status</th>
+              <th style="text-align:center">WA</th>
+              <th style="text-align:right">Grupos</th>
+              <th style="text-align:right">Msgs 30d</th>
+              <th style="text-align:right">BD est.</th>
+              <th style="text-align:right">RAM est.</th>
+              <th style="text-align:right">Score</th>
+              <th style="text-align:right">Custo/mês</th>
+              <th style="text-align:right">Receita</th>
+              <th style="text-align:right">Lucro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <%
+              var maxScore = tenants.length > 0 && tenants[0].resourceScore > 0 ? tenants[0].resourceScore : 1;
+              tenants.forEach(function(t, idx){
+                var bCls = ({active:'badge-active',trial:'badge-trial',pending:'badge-pending',suspended:'badge-suspended'})[t.subscription_status] || 'badge-pending';
+                var bLbl = ({active:'Ativo',trial:'Trial',pending:'Pendente',suspended:'Suspenso',past_due:'Atrasado'})[t.subscription_status] || t.subscription_status;
+                var pct = Math.round((t.resourceScore / maxScore) * 100);
+                var pClr = t.profit >= 0 ? '#22c55e' : '#f87171';
+            %>
+            <tr>
+              <td>
+                <div style="font-weight:600;color:#fff;font-size:.82rem;line-height:1.2">
+                  <%= t.name %>
+                  <% if(idx===0 && t.resourceScore>0){ %><span style="color:#FFD700;font-size:.65rem;font-weight:700;margin-left:.3rem">&#9733; top</span><% } %>
+                </div>
+                <div style="color:rgba(255,255,255,.28);font-size:.69rem"><%= t.email %></div>
+              </td>
+              <td><span class="badge-status <%= bCls %>"><%= bLbl %></span></td>
+              <td style="text-align:center">
+                <% if(t.waConnected){ %>
+                  <span class="wa-dot wa-on"></span><span class="c-green" style="font-size:.7rem;font-weight:600">Sim</span>
+                <% } else { %>
+                  <span class="wa-dot wa-off"></span><span class="c-dim" style="font-size:.7rem">Não</span>
+                <% } %>
+              </td>
+              <td class="num-cell c-dim"><%= t.groups %></td>
+              <td class="num-cell" style="color:rgba(255,255,255,.55)"><%= t.msgs30d %></td>
+              <td class="num-cell c-dim" style="font-size:.7rem"><%= fmtKB(t.dbBytes) %></td>
+              <td class="num-cell" style="color:#a78bfa;font-size:.74rem;font-weight:600"><%= fmtMB(t.ramEstMB) %></td>
+              <td class="num-cell">
+                <div style="min-width:70px">
+                  <div style="font-size:.69rem;color:rgba(255,255,255,.4);text-align:right"><%= t.resourceScore.toFixed(1) %></div>
+                  <div class="score-bar-bg"><div class="score-bar-fill" style="width:<%= pct %>%"></div></div>
+                </div>
+              </td>
+              <td class="num-cell"><span class="c-red" style="font-size:.78rem;font-weight:600"><%= R(t.cost) %></span></td>
+              <td class="num-cell">
+                <% if(t.revenue > 0){ %>
+                  <span class="c-green" style="font-weight:700"><%= R(t.revenue) %></span>
+                <% } else { %>
+                  <span class="c-dim">—</span>
+                <% } %>
+              </td>
+              <td class="num-cell"><span style="color:<%= pClr %>;font-weight:700"><%= R(t.profit) %></span></td>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <div class="totals-row">
+        <span class="c-dim">Sistema atual:</span>
+        <span class="c-red" style="font-weight:600">Custo: <%= R(totalCost) %></span>
+        <span class="c-green" style="font-weight:600">Receita: <%= R(totalRevenue) %></span>
+        <span style="color:<%= totalProfit>=0?'#60a5fa':'#f59e0b' %>;font-weight:700">Lucro: <%= R(totalProfit) %></span>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- ══ 5. TOP CONSUMIDORES ════════════════════════════════════════════ -->
+    <% if(tenants.length > 0){ var top3 = tenants.slice(0, Math.min(3, tenants.length)); %>
+    <div class="sec-div"><i class="bi bi-bar-chart-fill" style="color:#FF2D88"></i> Maiores Consumidores</div>
+    <div class="adm-section">
+      <div class="top-grid">
+        <% var medals=['🥇','🥈','🥉'];
+           top3.forEach(function(t,i){
+             var pct = tenants[0].resourceScore > 0 ? Math.round((t.resourceScore/tenants[0].resourceScore)*100) : 0;
+        %>
+        <div class="top-card">
+          <div style="font-size:1rem;margin-bottom:.3rem"><%= medals[i]||((i+1)+'º') %></div>
+          <div style="font-weight:700;color:#fff;font-size:.83rem;line-height:1.2"><%= t.name %></div>
+          <div style="font-size:.68rem;color:rgba(255,255,255,.28);margin-bottom:.55rem"><%= t.email %></div>
+          <div style="font-size:.71rem;color:rgba(255,255,255,.42);line-height:2">
+            <i class="bi bi-send-fill" style="color:#FF2D88;width:14px"></i> <strong style="color:#fff"><%= t.msgs30d %></strong> msgs/30d<br>
+            <i class="bi bi-people-fill" style="color:#a78bfa;width:14px"></i> <strong style="color:#fff"><%= t.groups %></strong> grupos<br>
+            <i class="bi bi-phone-fill" style="color:#22c55e;width:14px"></i> WA: <% if(t.waConnected){ %><strong class="c-green">conectado</strong><% }else{ %><span class="c-dim">desconectado</span><% } %><br>
+            <i class="bi bi-memory" style="color:#60a5fa;width:14px"></i> RAM: <strong style="color:#fff"><%= fmtMB(t.ramEstMB) %></strong>
+          </div>
+          <div style="margin-top:.65rem">
+            <div style="display:flex;justify-content:space-between;font-size:.65rem;margin-bottom:.2rem">
+              <span class="c-dim">Consumo relativo</span>
+              <span class="c-pink" style="font-weight:700"><%= pct %>%</span>
+            </div>
+            <div class="gauge-bg"><div class="gauge-fill" style="width:<%= pct %>%;background:linear-gradient(90deg,#FF2D88,#E0187A)"></div></div>
+          </div>
+          <div style="margin-top:.65rem;padding-top:.65rem;border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;font-size:.71rem">
+            <span class="c-red">Custo: <%= R(t.cost) %></span>
+            <span style="color:<%= t.profit>=0?'#22c55e':'#f59e0b' %>;font-weight:700">Lucro: <%= R(t.profit) %></span>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- ══ 6. RECOMENDAÇÕES ════════════════════════════════════════════════ -->
+    <div class="sec-div"><i class="bi bi-lightbulb-fill" style="color:#FF2D88"></i> Recomendações para Escalar com Segurança</div>
+    <div class="adm-section">
+      <div class="reco-grid">
+
+        <div class="reco-card">
+          <h6><i class="bi bi-1-circle-fill" style="color:#FF2D88"></i> Até 15 clientes — Replit atual</h6>
+          <ul>
+            <li><strong>Situação:</strong> Estável, 3,1 GB RAM livre agora</li>
+            <li><strong>Custo/cliente:</strong> ~R$18–24</li>
+            <li><strong>Margem:</strong> ~76–82%</li>
+            <li><strong>Ação:</strong> Monitorar este painel mensalmente</li>
+          </ul>
+        </div>
+
+        <div class="reco-card">
+          <h6><i class="bi bi-2-circle-fill" style="color:#f59e0b"></i> 15–50 clientes — Upgrade urgente</h6>
+          <ul>
+            <li><strong>Situação:</strong> RAM insuficiente no Replit atual</li>
+            <li><strong>Infra:</strong> VPS 16 GB (Hetzner ~R$780/mês)</li>
+            <li><strong>Custo/cliente:</strong> ~R$16–18</li>
+            <li><strong>Margem:</strong> ~82–84%</li>
+            <li><strong>Ação:</strong> Migrar antes de 15 WA simultâneos</li>
+          </ul>
+        </div>
+
+        <div class="reco-card">
+          <h6><i class="bi bi-3-circle-fill" style="color:#60a5fa"></i> 50–100 clientes — VPS 32 GB</h6>
+          <ul>
+            <li><strong>Infra:</strong> VPS 32 GB + PostgreSQL managed</li>
+            <li><strong>Custo/cliente:</strong> ~R$15</li>
+            <li><strong>Margem:</strong> ~85%</li>
+            <li><strong>Avaliar:</strong> Migração para Baileys (40 MB/sessão)</li>
+          </ul>
+        </div>
+
+        <div class="reco-card">
+          <h6><i class="bi bi-4-circle-fill" style="color:#22c55e"></i> 100–500 — Trocar para Baileys</h6>
+          <ul>
+            <li><strong>Mudança crítica:</strong> whatsapp-web.js → <strong>Baileys</strong></li>
+            <li><strong>Impacto:</strong> 455 MB → 40 MB/sessão (10× + eficiente)</li>
+            <li><strong>Resultado:</strong> 1 VPS 16 GB suporta 500+ clientes</li>
+            <li><strong>Custo/cliente:</strong> ~R$3–5</li>
+            <li><strong>Margem:</strong> ~95%+</li>
+          </ul>
+        </div>
+
+        <div class="reco-card">
+          <h6><i class="bi bi-5-circle-fill" style="color:#a78bfa"></i> 500–1000 — Cluster</h6>
+          <ul>
+            <li><strong>Arquitetura:</strong> Kubernetes + autoscaling</li>
+            <li><strong>BD:</strong> PostgreSQL gerenciado (Supabase Pro/RDS)</li>
+            <li><strong>Filas:</strong> BullMQ + Redis para disparos</li>
+            <li><strong>Custo est.:</strong> R$3.000–8.000/mês</li>
+            <li><strong>Margem:</strong> ~92–97%</li>
+          </ul>
+        </div>
+
+        <div class="reco-card" style="border-color:rgba(239,68,68,.2);background:rgba(239,68,68,.04)">
+          <h6><i class="bi bi-exclamation-triangle-fill" style="color:#f87171"></i> Ações imediatas</h6>
+          <ul>
+            <li><strong>Configurar SESSION_SECRET</strong> em produção</li>
+            <li><strong>Alertas de RAM:</strong> notificar se &lt; 1 GB livre</li>
+            <li><strong>Uploads:</strong> mover para S3/Supabase Storage</li>
+            <li><strong>Sessões WA ociosas:</strong> desconectar após N dias</li>
+            <li><strong>Backup diário automático:</strong> ativo <i class="bi bi-check-circle-fill" style="color:#22c55e"></i></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <p style="font-size:.68rem;color:rgba(255,255,255,.17);margin-top:1.25rem;text-align:center;line-height:1.7">
+      Grupo Turbo Admin &mdash; Custos &amp; Uso &mdash; Dados medidos neste servidor &middot; estimativas baseadas em preços VPS Hetzner/DigitalOcean/Vultr<br>
+      Constantes editáveis em <code style="color:rgba(255,255,255,.3);font-size:.66rem">artifacts/api-server/src/routes/admin.ts</code> &rarr; rota <code style="color:rgba(255,255,255,.3);font-size:.66rem">/admin/custos</code>
+    </p>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

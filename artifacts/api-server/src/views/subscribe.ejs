@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ativar Assinatura — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <style>
+    .sub-wrap{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:1.5rem;overflow-x:hidden}
+    .sub-card{width:100%;max-width:460px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:1.4rem;padding:2rem 2rem 1.75rem;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+
+    /* hero urgency */
+    .urgency-icon{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,rgba(255,26,140,.25),rgba(139,92,246,.18));border:1px solid rgba(255,26,140,.35);display:flex;align-items:center;justify-content:center;margin:0 auto .9rem;font-size:2rem}
+    .urgency-title{font-size:1.45rem;font-weight:900;color:#fff;line-height:1.2;letter-spacing:-.02em;margin-bottom:.45rem}
+    .urgency-sub{font-size:.88rem;color:rgba(255,255,255,.5);line-height:1.6}
+
+    /* what-they-lose strip */
+    .lose-strip{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);border-radius:.85rem;padding:.8rem 1rem;margin:1.1rem 0;display:grid;gap:.45rem}
+    .lose-item{display:flex;align-items:center;gap:.6rem;font-size:.8rem;color:rgba(255,255,255,.65)}
+    .lose-item i{color:#f87171;font-size:.85rem;flex-shrink:0}
+
+    /* pricing card */
+    .price-card{background:linear-gradient(135deg,rgba(255,26,140,.12),rgba(139,92,246,.07));border:1px solid rgba(255,26,140,.28);border-radius:1.1rem;padding:1.4rem 1.5rem;margin-bottom:1.2rem}
+    .price-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.4);margin-bottom:.3rem}
+    .price-amount{font-size:3rem;font-weight:900;color:#FF2D88;line-height:1}
+    .price-period{font-size:.95rem;font-weight:400;color:rgba(255,255,255,.35)}
+    .price-fine{font-size:.72rem;color:rgba(255,255,255,.3);margin-top:.2rem}
+    .feature-list{list-style:none;padding:0;margin:.9rem 0 0;display:grid;gap:.5rem}
+    .feature-list li{display:flex;align-items:center;gap:.6rem;font-size:.83rem;color:rgba(255,255,255,.8)}
+    .feature-list li i{color:#FF2D88;flex-shrink:0}
+
+    /* CTA */
+    .btn-upgrade{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;padding:.95rem;background:linear-gradient(135deg,#FF2D88,#C00067);color:#fff;font-weight:800;font-size:1.05rem;border:none;border-radius:14px;text-decoration:none;box-shadow:0 8px 32px rgba(255,26,140,.45);position:relative;overflow:hidden;cursor:pointer;transition:transform .18s,box-shadow .18s}
+    .btn-upgrade::after{content:'';position:absolute;top:0;left:-100%;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);animation:shimmer 2.6s ease-in-out infinite}
+    @keyframes shimmer{0%{left:-100%}100%{left:220%}}
+    .btn-upgrade:hover{color:#fff;transform:translateY(-2px);box-shadow:0 12px 40px rgba(255,26,140,.6)}
+
+    /* testimonial */
+    .testimonial{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:.85rem;padding:.85rem 1rem;margin-top:1rem}
+    .testimonial-text{font-size:.78rem;color:rgba(255,255,255,.55);font-style:italic;line-height:1.55}
+    .testimonial-author{font-size:.7rem;color:rgba(255,26,140,.7);font-weight:600;margin-top:.4rem}
+  </style>
+</head>
+<body class="login-page">
+<div class="sub-wrap">
+  <div class="sub-card">
+
+    <% if (subscriptionStatus === 'active') { %>
+      <!-- Already active -->
+      <div class="text-center py-3">
+        <div style="font-size:3rem;margin-bottom:.75rem"><i class="bi bi-check-circle-fill" style="color:#22c55e"></i></div>
+        <h5 class="text-white fw-bold mb-2">Assinatura Ativa!</h5>
+        <p style="color:rgba(255,255,255,.5);font-size:.85rem;margin-bottom:1.5rem">Sua assinatura está em dia. Aproveite ao máximo!</p>
+        <a href="/dashboard" class="btn-upgrade" style="max-width:260px;margin:0 auto">
+          <i class="bi bi-house-fill"></i>Ir para o Painel
+        </a>
+      </div>
+
+    <% } else { %>
+
+      <%
+        var isTrialExpired = (subscriptionStatus === 'trial') || (locals.trialExpired);
+        var isSuspended    = subscriptionStatus === 'suspended';
+        var isPastDue      = subscriptionStatus === 'past_due';
+      %>
+
+      <!-- ── Hero ── -->
+      <div class="text-center mb-1">
+        <div class="urgency-icon">
+          <% if (isSuspended) { %><i class="bi bi-lock-fill" style="color:#f87171"></i> <% } else if (isPastDue) { %><i class="bi bi-exclamation-triangle-fill" style="color:#f59e0b"></i> <% } else { %><i class="bi bi-hourglass-split" style="color:#60a5fa"></i> <% } %>
+        </div>
+        <div class="urgency-title">
+          <% if (isSuspended) { %>Sua conta está suspensa<% } else if (isPastDue) { %>Pagamento vencido<% } else { %>Seu teste gratuito encerrou<% } %>
+        </div>
+        <p class="urgency-sub">
+          <% if (isSuspended) { %>
+            Renove sua assinatura para reativar o acesso completo ao Grupo Turbo.
+          <% } else if (isPastDue) { %>
+            Houve um problema com seu pagamento. Regularize agora para não perder o acesso.
+          <% } else { %>
+            Você viu o poder da automação.<br>Agora imagine isso <strong style="color:#FF2D88">sem limites, todos os dias</strong>.
+          <% } %>
+        </p>
+      </div>
+
+      <% if (isTrialExpired) { %>
+      <!-- What they lose -->
+      <div class="lose-strip">
+        <div class="lose-item"><i class="bi bi-x-circle-fill"></i> Mensagens automáticas pausadas</div>
+        <div class="lose-item"><i class="bi bi-x-circle-fill"></i> Agendamentos não serão mais disparados</div>
+        <div class="lose-item"><i class="bi bi-x-circle-fill"></i> Seus grupos ficam sem comunicação</div>
+      </div>
+      <% } %>
+
+      <!-- Pricing card -->
+      <div class="price-card">
+        <div class="text-center">
+          <div class="price-label">Plano Mensal — Grupo Turbo</div>
+          <div class="price-amount">R$99<span class="price-period">/mês</span></div>
+          <div class="price-fine">Sem fidelidade · Cancele quando quiser</div>
+        </div>
+        <ul class="feature-list">
+          <li><i class="bi bi-check-circle-fill"></i> Grupos <strong>ilimitados</strong></li>
+          <li><i class="bi bi-check-circle-fill"></i> Agendamento automático de mensagens</li>
+          <li><i class="bi bi-check-circle-fill"></i> Disparos em massa com 1 clique</li>
+          <li><i class="bi bi-check-circle-fill"></i> Imagens, áudios e textos</li>
+          <li><i class="bi bi-check-circle-fill"></i> Histórico completo de envios</li>
+          <li><i class="bi bi-check-circle-fill"></i> Suporte prioritário via WhatsApp</li>
+        </ul>
+      </div>
+
+      <!-- CTA -->
+      <a href="/subscribe/kiwify" class="btn-upgrade mb-2">
+        <i class="bi bi-rocket-takeoff-fill"></i>
+        Assinar agora — R$&nbsp;99/mês
+      </a>
+      <p class="text-center mt-2" style="font-size:.7rem;color:rgba(255,255,255,.25)">
+        <i class="bi bi-shield-fill-check me-1" style="color:rgba(255,26,140,.45)"></i>Pagamento 100% seguro via Kiwify · Ativação automática
+      </p>
+
+      <% if (isTrialExpired) { %>
+      <!-- Social proof -->
+      <div class="testimonial">
+        <div class="testimonial-text">"Em uma semana com o Grupo Turbo recuperei mais de R$2.000 em clientes que eu não conseguia mais alcançar. Vale cada centavo!"</div>
+        <div class="testimonial-author">— Fernanda R., salão de beleza · São Paulo</div>
+      </div>
+      <% } %>
+
+      <div class="text-center mt-3">
+        <a href="/logout" style="color:rgba(255,255,255,.25);font-size:.75rem;text-decoration:none">
+          <i class="bi bi-box-arrow-left me-1"></i>Sair da conta
+        </a>
+      </div>
+    <% } %>
+
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grupo Turbo — Automatize seus grupos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #0B0D13;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* ── Decorative background blobs ── */
+    .bg-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .bg-blob-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(255,42,133,0.25) 0%, transparent 70%);
+      top: -120px; right: -100px;
+    }
+    .bg-blob-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(139,92,246,0.25) 0%, transparent 70%);
+      bottom: -100px; left: -80px;
+    }
+    .bg-blob-3 {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(255,45,136,0.15) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    /* Dot grid pattern */
+    .bg-dots {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.18;
+      background-image: radial-gradient(circle, #FF2D88 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* ── Main container ── */
+    .login-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 400px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    /* ── Logo icon ── */
+    .logo-icon {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 1.5rem;
+      filter: drop-shadow(0 0 24px rgba(255,79,163,0.6));
+      display: block;
+    }
+
+    /* ── Brand heading ── */
+    .brand-title {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: #22140C;
+      margin-bottom: 0.4rem;
+    }
+    .brand-title span { color: #FF2D88; }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #FF2D88;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .brand-desc {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      font-weight: 400;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 1rem; text-align: left; }
+
+    .input-wrap {
+      position: relative;
+    }
+    .input-wrap .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255,79,163,0.6);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,79,163,0.2);
+      border-radius: 14px;
+      padding: 0.85rem 1rem 0.85rem 2.75rem;
+      color: #22140C;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -webkit-appearance: none;
+    }
+    .input-wrap input::placeholder { color: rgba(139,92,246,0.25); }
+    .input-wrap input:focus {
+      border-color: #FF2D88;
+      background: rgba(255,79,163,0.06);
+      box-shadow: 0 0 0 3px rgba(255,79,163,0.15);
+    }
+
+    /* ── Error alert ── */
+    .error-alert {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 12px;
+      padding: 0.7rem 1rem;
+      color: #fca5a5;
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* ── CTA button ── */
+    .btn-cta {
+      display: block;
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(135deg, #FF2D88 0%, #E0187A 100%);
+      border: none;
+      border-radius: 14px;
+      color: #22140C;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 6px 24px rgba(255,79,163,0.45);
+      letter-spacing: 0.01em;
+      margin-top: 0.5rem;
+    }
+    .btn-cta:hover {
+      background: linear-gradient(135deg, #ff6bb5 0%, #c2185b 100%);
+      box-shadow: 0 10px 32px rgba(255,79,163,0.6);
+      transform: translateY(-2px);
+    }
+    .btn-cta:active { transform: translateY(0); }
+
+    /* ── Register link ── */
+    .register-link {
+      margin-top: 1.25rem;
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.4);
+    }
+    .register-link a {
+      color: #FF2D88;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .register-link a:hover { text-decoration: underline; }
+
+    /* ── Trust badges ── */
+    .trust-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.75rem;
+      font-size: 0.72rem;
+      color: rgba(139,92,246,0.25);
+      font-weight: 500;
+    }
+    .trust-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .trust-badge i { color: rgba(255,79,163,0.6); font-size: 0.75rem; }
+    .trust-dot {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: rgba(255,79,163,0.3);
+    }
+  </style>
+</head>
+<body>
+  <!-- Background -->
+  <div class="bg-dots"></div>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  <div class="login-wrap">
+    <!-- Logo SVG -->
+    <div id="logoTap" style="display:inline-block;cursor:pointer;-webkit-tap-highlight-color:transparent">
+    <svg class="logo-icon" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FF2D88"/>
+          <stop offset="100%" stop-color="#E0187A"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Chat bubble -->
+      <path d="M44 8C24.1 8 8 22.5 8 40.5c0 7.8 3.2 15 8.6 20.6L12 76l16.2-5.2C32.9 72.5 38.3 73 44 73c19.9 0 36-14.5 36-32.5S63.9 8 44 8z"
+            fill="url(#logoGrad)" opacity="0.15" stroke="url(#logoGrad)" stroke-width="2.5" filter="url(#glow)"/>
+      <!-- People icons -->
+      <circle cx="30" cy="37" r="5.5" fill="url(#logoGrad)"/>
+      <path d="M19 52c0-6 5-10 11-10s11 4 11 10" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <circle cx="44" cy="33" r="6" fill="url(#logoGrad)"/>
+      <path d="M32 50c0-6.6 5.4-12 12-12s12 5.4 12 12" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.6"/>
+      <circle cx="58" cy="37" r="5.5" fill="url(#logoGrad)"/>
+      <path d="M47 52c0-6 5-10 11-10s11 4 11 10" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <!-- Circular arrow -->
+      <path d="M70 25a30 30 0 1 1-8-9" stroke="url(#logoGrad)" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <polyline points="74,14 74,26 62,26" stroke="url(#logoGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    </div>
+
+    <!-- Branding -->
+    <h1 class="brand-title">Grupo<span>Turbo</span></h1>
+    <p class="brand-sub">Automatize seus grupos</p>
+    <p class="brand-desc">Publique automaticamente suas mensagens<br>em todos os seus grupos do WhatsApp.</p>
+
+    <!-- Error -->
+    <% if (locals.error) { %>
+    <div class="error-alert">
+      <i class="bi bi-exclamation-circle-fill"></i> <%= error %>
+    </div>
+    <% } %>
+
+    <!-- Login form -->
+    <form method="POST" action="/login" data-no-ajax>
+      <div class="form-group">
+        <label for="loginPhone" style="display:block;font-size:.72rem;color:rgba(255,255,255,.5);margin-bottom:.3rem;text-align:left">E-mail ou WhatsApp</label>
+        <div class="input-wrap">
+          <i class="bi bi-person-fill input-icon"></i>
+          <input type="text" id="loginPhone" name="phone" placeholder="E-mail ou WhatsApp (com DDD)" required autocomplete="username" aria-label="E-mail ou WhatsApp">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="loginPassword" style="display:block;font-size:.72rem;color:rgba(255,255,255,.5);margin-bottom:.3rem;text-align:left">Senha</label>
+        <div class="input-wrap">
+          <i class="bi bi-lock-fill input-icon"></i>
+          <input type="password" id="loginPassword" name="password" placeholder="Senha" required autocomplete="current-password" aria-label="Senha">
+        </div>
+      </div>
+      <button type="submit" class="btn-cta">Entrar agora</button>
+    </form>
+
+    <p style="text-align:center;margin-top:.75rem">
+      <a href="/forgot-password" style="font-size:.78rem;color:rgba(255,255,255,.4);text-decoration:none;transition:color .2s" onmouseover="this.style.color='#FF2D88'" onmouseout="this.style.color='rgba(255,255,255,.4)'">
+        <i class="bi bi-question-circle me-1"></i>Esqueci minha senha
+      </a>
+    </p>
+
+    <p class="register-link">
+      Não tem conta? <a href="/signup">Cadastre-se grátis</a>
+    </p>
+
+    <!-- Admin easter egg: 3 taps on logo -->
+    <script>
+    (function(){
+      var clicks=0, timer=null;
+      var el=document.getElementById('logoTap');
+      var svg=el.querySelector('svg');
+      function onTap(e){
+        e.preventDefault();
+        clicks++;
+        svg.style.filter='drop-shadow(0 0 36px rgba(255,79,163,1))';
+        setTimeout(function(){svg.style.filter='drop-shadow(0 0 24px rgba(255,79,163,0.6))';},250);
+        if(timer) clearTimeout(timer);
+        if(clicks>=3){ clicks=0; window.location.href='/admin/login'; return; }
+        timer=setTimeout(function(){ clicks=0; },3000);
+      }
+      el.addEventListener('touchstart', onTap, {passive:false});
+      el.addEventListener('click', onTap);
+    })();
+    </script>
+
+    <!-- Trust badges -->
+    <div class="trust-badges">
+      <div class="trust-badge"><i class="bi bi-shield-check-fill"></i> Seguro</div>
+      <div class="trust-dot"></div>
+      <div class="trust-badge"><i class="bi bi-lightning-fill"></i> Rápido</div>
+      <div class="trust-dot"></div>
+      <div class="trust-badge"><i class="bi bi-stars"></i> Inteligente</div>
+    </div>
+  </div>
+</body>
+</html>

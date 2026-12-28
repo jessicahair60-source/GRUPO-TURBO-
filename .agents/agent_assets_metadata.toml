@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "IGLxZ3MsOiXU0JU-nQh6M"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene2_login.mp3"
+type = "audio"
+title = "scene2_login"
+
+[[outputs]]
+id = "YrhRQV4MhulBG8GoYhcvr"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene3_dashboard.mp3"
+type = "audio"
+title = "scene3_dashboard"
+
+[[outputs]]
+id = "SGU6G1O9UAYVCw7tu8lO3"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene1_intro.mp3"
+type = "audio"
+title = "scene1_intro"
+
+[[outputs]]
+id = "4-Vz2L7BVtYZJC0yjRAq2"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene4_nova.mp3"
+type = "audio"
+title = "scene4_nova"
+
+[[outputs]]
+id = "nzzo5HDp89CvArnDqCg6n"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene5_form.mp3"
+type = "audio"
+title = "scene5_form"
+
+[[outputs]]
+id = "zPKvjB7-Z0L-vQFUi_WPY"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene6_confirm.mp3"
+type = "audio"
+title = "scene6_confirm"
+
+[[outputs]]
+id = "LVXkhs6fCF525KmXB9Sta"
+uri = "file://artifacts/mockup-sandbox/public/audio/scene7_outro.mp3"
+type = "audio"
+title = "scene7_outro"

@@ -1,0 +1,225 @@
+<%
+const initials = userName ? userName.charAt(0).toUpperCase() : 'U';
+const waConnected = waStatus.status === 'ready';
+
+function relTime(isoStr) {
+  var d = new Date(isoStr);
+  var diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return 'agora';
+  if (diff < 3600) return 'há ' + Math.floor(diff/60) + ' min';
+  if (diff < 86400) return 'há ' + Math.floor(diff/3600) + 'h';
+  return 'há ' + Math.floor(diff/86400) + 'd';
+}
+
+const activityItems = recentLogs.length === 0
+  ? '<div class="db3-empty"><i class="bi bi-inbox"></i><span>Nenhuma atividade ainda</span></div>'
+  : recentLogs.map(function(log) {
+      const ok = log.status === 'success';
+      return '<div class="db3-act-row">' +
+        '<div class="db3-act-dot ' + (ok ? 'dot-ok' : 'dot-err') + '">' +
+          '<i class="bi bi-' + (ok ? 'check-lg' : 'x-lg') + '"></i>' +
+        '</div>' +
+        '<div class="db3-act-body">' +
+          '<div class="db3-act-title">' + (ok ? 'Mensagem enviada para ' + (log.group_name || 'grupo') : 'Falha: ' + (log.group_name || 'grupo')) + '</div>' +
+          '<div class="db3-act-sub">' + (ok ? 'Enviado com sucesso' : (log.error_message || 'Erro no envio')) + '</div>' +
+        '</div>' +
+        '<span class="db3-act-time">' + relTime(log.sent_at) + '</span>' +
+      '</div>';
+    }).join('');
+
+var trialHtml = '';
+if (subscriptionStatus === 'trial' && trialStatus) {
+  var _dispLeft = trialStatus.dispatchesLeft;
+  var _grpLeft  = trialStatus.groupsLeft;
+  var _hrsLeft  = trialStatus.hoursLeft;
+  var _minLeft  = trialStatus.minutesLeft % 60;
+  var _isLow    = trialStatus.minutesLeft < 120 && trialStatus.started;
+  if (!trialStatus.started) {
+    trialHtml =
+      '<div class="trial-banner trl-pending">' +
+        '<div class="trl-body">' +
+          '<i class="bi bi-hourglass trl-ico"></i>' +
+          '<div class="trl-info">' +
+            '<b>\uD83C\uDF89 Voc\u00EA ganhou 24 horas para testar nossa ferramenta!</b>' +
+            '<span>Durante o teste voc\u00EA poder\u00E1 enviar at\u00E9 5 mensagens para at\u00E9 5 grupos e conhecer todas as funcionalidades dispon\u00EDveis no per\u00EDodo de avalia\u00E7\u00E3o.</span>' +
+          '</div>' +
+        '</div>' +
+        '<a href="/subscribe/kiwify" class="trl-btn">Contratar Plano</a>' +
+      '</div>';
+  } else {
+    var _timerStr = _hrsLeft + 'h ' + _minLeft + 'min';
+    var _bannerCls = _isLow ? 'trl-low' : 'trl-ok';
+    trialHtml =
+      '<div class="trial-banner ' + _bannerCls + '">' +
+        '<div class="trl-body">' +
+          '<i class="bi bi-hourglass-split trl-ico"></i>' +
+          '<div class="trl-info">' +
+            '<b>Teste gratuito \u2014 ' + _timerStr + ' restantes</b>' +
+            '<div class="trl-chips">' +
+              '<span class="trl-chip"><i class="bi bi-send"></i> ' + _dispLeft + ' envio' + (_dispLeft !== 1 ? 's' : '') + '</span>' +
+              '<span class="trl-chip"><i class="bi bi-people"></i> ' + _grpLeft + ' grupo' + (_grpLeft !== 1 ? 's' : '') + '</span>' +
+              '<span class="trl-chip"><i class="bi bi-phone"></i> 1 WhatsApp</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<a href="/subscribe/kiwify" class="trl-btn">Contratar Plano</a>' +
+      '</div>';
+  }
+}
+
+const body = `
+<style>
+/* ── Trial banner ── */
+.trial-banner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:.3rem 1.1rem .55rem;border-radius:14px;padding:.75rem 1rem;flex-wrap:wrap}
+.trial-banner.trl-ok{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25)}
+.trial-banner.trl-low{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);animation:pulseBorder 2s ease-in-out infinite}
+.trial-banner.trl-pending{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2)}
+.trl-body{display:flex;align-items:center;gap:.65rem;flex:1;min-width:0}
+.trl-ico{font-size:1.15rem;color:#60a5fa;flex-shrink:0}
+.trl-low .trl-ico{color:#f59e0b}
+.trl-pending .trl-ico{color:#a78bfa}
+.trl-info{flex:1;min-width:0}
+.trl-info b{display:block;font-size:.79rem;font-weight:700;color:#fff;line-height:1.3}
+.trl-info span{display:block;font-size:.7rem;color:rgba(255,255,255,.42);margin-top:.1rem}
+.trl-chips{display:flex;gap:.35rem;margin-top:.3rem;flex-wrap:wrap}
+.trl-chip{display:inline-flex;align-items:center;gap:.22rem;padding:.17rem .48rem;border-radius:50px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:.65rem;font-weight:600;color:rgba(255,255,255,.55)}
+.trl-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.44rem .88rem;border-radius:50px;background:linear-gradient(135deg,#FF2D88,#C00067);color:#fff;font-size:.75rem;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;box-shadow:0 4px 14px rgba(255,26,140,.35)}
+.trl-btn:hover{color:#fff;opacity:.9}
+@keyframes pulseBorder{0%,100%{border-color:rgba(245,158,11,.3)}50%{border-color:rgba(245,158,11,.8)}}
+
+/* ── Reset / base ── */
+.db3-root{padding:0 0 5rem;max-width:900px;margin:0 auto;min-height:100dvh;position:relative}
+
+/* ── Header ── */
+.db3-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.1rem .6rem}
+.db3-brand{display:flex;align-items:center;gap:.4rem}
+.db3-brand-icon{color:#FF2D88;font-size:1.1rem;line-height:1}
+.db3-brand-text{font-size:1.05rem;font-weight:800;color:#fff;letter-spacing:-.02em}
+.db3-brand-text span{color:#FF2D88}
+.db3-avatar-btn{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#FF2D88,#C00067);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:#fff;border:2.5px solid rgba(255,26,140,.4);cursor:pointer;flex-shrink:0;text-decoration:none}
+
+/* ── WA status card ── */
+.db3-wa-card{margin:.3rem 1.1rem .8rem;border-radius:16px;padding:.9rem 1rem;display:flex;align-items:center;gap:.75rem;text-decoration:none;transition:opacity .18s}
+.db3-wa-card.wa-on{background:linear-gradient(135deg,rgba(37,211,102,.18),rgba(37,211,102,.08));border:1px solid rgba(37,211,102,.25)}
+.db3-wa-card.wa-off{background:linear-gradient(135deg,rgba(239,68,68,.14),rgba(239,68,68,.06));border:1px solid rgba(239,68,68,.25)}
+.db3-wa-card:hover{opacity:.85}
+.db3-wa-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+.wa-on .db3-wa-ico{background:rgba(37,211,102,.2);color:#25D366}
+.wa-off .db3-wa-ico{background:rgba(239,68,68,.18);color:#f87171}
+.db3-wa-info{flex:1;min-width:0}
+.db3-wa-title{font-size:.88rem;font-weight:700;color:#fff;line-height:1.2}
+.db3-wa-sub{font-size:.75rem;color:rgba(255,255,255,.5);margin-top:.1rem}
+.db3-wa-badge{font-size:.68rem;font-weight:700;padding:.22rem .6rem;border-radius:50px;white-space:nowrap;flex-shrink:0}
+.wa-on .db3-wa-badge{background:rgba(37,211,102,.2);color:#25D366;border:1px solid rgba(37,211,102,.35)}
+.wa-off .db3-wa-badge{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+
+/* ── Section header ── */
+.db3-sec{padding:.5rem 1.1rem 0}
+.db3-sec-title{font-size:.8rem;font-weight:800;color:rgba(255,255,255,.85);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.6rem}
+
+/* ── Stats grid ── */
+.db3-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;padding:0 1.1rem .5rem}
+.db3-stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:.8rem .7rem;display:flex;flex-direction:column;align-items:flex-start;gap:.45rem}
+.db3-stat-tile{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.db3-stat-tile.pink{background:rgba(255,26,140,.18);color:#FF2D88}
+.db3-stat-tile.green{background:rgba(37,211,102,.15);color:#25D366}
+.db3-stat-tile.purple{background:rgba(139,92,246,.18);color:#a78bfa}
+.db3-stat-tile.amber{background:rgba(245,158,11,.15);color:#f59e0b}
+.db3-stat-num{font-size:1.45rem;font-weight:800;color:#fff;line-height:1}
+.db3-stat-lbl{font-size:.67rem;font-weight:600;color:rgba(255,255,255,.45);line-height:1.25}
+
+/* ── Activity list ── */
+.db3-act-list{padding:0 1.1rem;display:flex;flex-direction:column;gap:.5rem}
+.db3-act-row{display:flex;align-items:center;gap:.7rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:.7rem .85rem}
+.db3-act-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0}
+.db3-act-dot.dot-ok{background:rgba(37,211,102,.15);color:#25D366;border:1.5px solid rgba(37,211,102,.25)}
+.db3-act-dot.dot-err{background:rgba(239,68,68,.12);color:#f87171;border:1.5px solid rgba(239,68,68,.25)}
+.db3-act-body{flex:1;min-width:0}
+.db3-act-title{font-size:.8rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db3-act-sub{font-size:.71rem;color:rgba(255,255,255,.4);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db3-act-time{font-size:.69rem;font-weight:600;color:rgba(255,255,255,.3);white-space:nowrap;flex-shrink:0}
+.db3-empty{display:flex;align-items:center;gap:.5rem;padding:.9rem 1rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:14px;color:rgba(255,255,255,.35);font-size:.82rem}
+
+
+
+/* ── CTA button ── */
+.db3-cta-wrap{padding:.9rem 1.1rem 0}
+.db3-cta{display:flex;align-items:center;justify-content:center;gap:.55rem;width:100%;background:linear-gradient(135deg,#FF2D88,#C00067);color:#fff;font-family:inherit;font-size:.95rem;font-weight:800;border:none;border-radius:16px;padding:1rem;cursor:pointer;text-decoration:none;box-shadow:0 8px 28px rgba(255,26,140,.4);position:relative;overflow:hidden;transition:opacity .18s}
+.db3-cta:hover{opacity:.9;color:#fff}
+.db3-cta::after{content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);animation:shimmer 3s ease-in-out infinite}
+
+/* ── Shimmer keyframe (if not already defined) ── */
+@keyframes shimmer{0%{left:-100%}100%{left:200%}}
+</style>
+
+<div class="db3-root">
+
+  <!-- ── Header ── -->
+  <div class="db3-header">
+    <div class="db3-brand">
+      <i class="bi bi-lightning-fill db3-brand-icon"></i>
+      <span class="db3-brand-text">Grupo<span>Turbo</span></span>
+    </div>
+    <a href="/settings" class="db3-avatar-btn" title="Configurações">${initials}</a>
+  </div>
+
+  <!-- ── WhatsApp status ── -->
+  <a href="/whatsapp" class="db3-wa-card ${waConnected ? 'wa-on' : 'wa-off'}">
+    <div class="db3-wa-ico"><i class="bi bi-whatsapp"></i></div>
+    <div class="db3-wa-info">
+      <div class="db3-wa-title">${waConnected ? 'WhatsApp conectado' : 'WhatsApp desconectado'}</div>
+      <div class="db3-wa-sub">${waStatus.phoneNumber ? '+' + waStatus.phoneNumber : waConnected ? 'Sessão ativa' : 'Toque para conectar'}</div>
+    </div>
+    <div class="db3-wa-badge">${waConnected ? 'Online' : 'Offline'}</div>
+  </a>
+
+  ${trialHtml}
+
+  <!-- ── Resumo de hoje ── -->
+  <div class="db3-sec">
+    <div class="db3-sec-title">Resumo de hoje</div>
+  </div>
+  <div class="db3-stats">
+    <div class="db3-stat">
+      <div class="db3-stat-tile pink"><i class="bi bi-send-fill"></i></div>
+      <div class="db3-stat-num">${todaySent}</div>
+      <div class="db3-stat-lbl">Mensagens enviadas</div>
+    </div>
+    <div class="db3-stat">
+      <div class="db3-stat-tile green"><i class="bi bi-people-fill"></i></div>
+      <div class="db3-stat-num">${activeGroups}</div>
+      <div class="db3-stat-lbl">Grupos alcançados</div>
+    </div>
+    <div class="db3-stat">
+      <div class="db3-stat-tile purple"><i class="bi bi-clock-fill"></i></div>
+      <div class="db3-stat-num">${activeMessages}</div>
+      <div class="db3-stat-lbl">Mensagens ativas</div>
+    </div>
+  </div>
+
+  <!-- ── Botão CTA ── -->
+  <div class="db3-cta-wrap">
+    <a href="/messages" class="db3-cta">
+      <i class="bi bi-rocket-takeoff-fill"></i> Enviar mensagem agora
+    </a>
+  </div>
+
+  <!-- ── Atividade recente ── -->
+  <div class="db3-sec" style="margin-top:.9rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem">
+      <span class="db3-sec-title" style="margin:0">Atividade recente</span>
+      <a href="/logs" style="font-size:.72rem;font-weight:700;color:#FF2D88;text-decoration:none">Ver tudo</a>
+    </div>
+  </div>
+  <div class="db3-act-list">
+    ${activityItems}
+  </div>
+
+  <!-- spacer -->
+  <div style="height:1.5rem"></div>
+
+</div>
+
+`;
+%>
+<%- include('layout', { title, body }) %>

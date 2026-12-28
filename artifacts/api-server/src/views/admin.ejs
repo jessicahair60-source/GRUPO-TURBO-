@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <script src="/js/toast.js"></script>
+  <script src="/js/ajax-forms.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+
+    /* ── layout ── */
+    .adm-wrap{display:flex;min-height:100dvh}
+
+    /* ── sidebar ── */
+    .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh}
+    .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+    .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+    .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff;line-height:1.1}
+    .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35);font-weight:400}
+    .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+    .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+    .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+    .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+    .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+    .adm-sidebar-footer{padding:.75rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+
+    /* ── main ── */
+    .adm-main{flex:1;min-width:0;padding:2rem;overflow-x:hidden}
+    .adm-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem}
+    .adm-title{font-size:1.3rem;font-weight:700;color:#fff}
+    .adm-title span{color:#FF2D88}
+    .adm-subtitle{font-size:.78rem;color:rgba(255,255,255,.35);margin-top:.1rem}
+
+    /* ── stat cards ── */
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem}
+    .stat-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:.875rem;padding:1.1rem 1.25rem;position:relative;overflow:hidden}
+    .stat-card::before{content:'';position:absolute;top:0;right:0;width:3rem;height:3rem;border-radius:0 .875rem 0 3rem;opacity:.12}
+    .stat-card.pink::before{background:#FF2D88}
+    .stat-card.green::before{background:#22c55e}
+    .stat-card.yellow::before{background:#f59e0b}
+    .stat-card.red::before{background:#ef4444}
+    .stat-card.blue::before{background:#3b82f6}
+    .stat-num{font-size:1.9rem;font-weight:800;line-height:1;margin-bottom:.25rem}
+    .stat-label{font-size:.73rem;color:rgba(255,255,255,.4);font-weight:500}
+    .stat-icon{position:absolute;top:.9rem;right:.9rem;font-size:1.2rem;opacity:.55}
+    .pink .stat-num{color:#FF2D88} .pink .stat-icon{color:#FF2D88}
+    .green .stat-num{color:#22c55e} .green .stat-icon{color:#22c55e}
+    .yellow .stat-num{color:#f59e0b} .yellow .stat-icon{color:#f59e0b}
+    .red .stat-num{color:#ef4444}   .red .stat-icon{color:#ef4444}
+    .blue .stat-num{color:#60a5fa}  .blue .stat-icon{color:#60a5fa}
+
+    /* ── table section ── */
+    .adm-section{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);border-radius:1rem;overflow:hidden}
+    .adm-section-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap;gap:.5rem}
+    .adm-section-title{font-size:.88rem;font-weight:600;color:#fff;display:flex;align-items:center;gap:.5rem}
+    .adm-section-title i{color:#FF2D88}
+
+    table{width:100%;border-collapse:collapse;font-size:.78rem}
+    thead tr{border-bottom:1px solid rgba(255,255,255,.07)}
+    thead th{padding:.75rem 1rem;color:rgba(255,255,255,.35);font-weight:600;text-transform:uppercase;font-size:.67rem;letter-spacing:.05em;white-space:nowrap}
+    tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+    tbody tr:hover{background:rgba(255,255,255,.025)}
+    tbody tr:last-child{border-bottom:none}
+    td{padding:.75rem 1rem;vertical-align:middle}
+
+    /* status badges */
+    .badge-status{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:2rem;font-size:.7rem;font-weight:600;white-space:nowrap}
+    .badge-active{background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25)}
+    .badge-pending{background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .badge-suspended{background:rgba(107,114,128,.12);color:#9ca3af;border:1px solid rgba(107,114,128,.2)}
+    .badge-past_due{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+
+    /* action buttons */
+    .act-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.28rem .6rem;border-radius:.4rem;font-size:.71rem;font-weight:600;cursor:pointer;border:1px solid;transition:opacity .15s;text-decoration:none;white-space:nowrap}
+    .act-btn:hover{opacity:.8}
+    .act-activate{background:rgba(34,197,94,.1);color:#22c55e;border-color:rgba(34,197,94,.3)}
+    .act-suspend{background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
+    .act-pwd{background:rgba(96,165,250,.1);color:#60a5fa;border-color:rgba(96,165,250,.3)}
+    .act-del{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.3)}
+
+    /* empty state */
+    .empty-state{padding:3rem 1.5rem;text-align:center;color:rgba(255,255,255,.25);font-size:.85rem}
+    .empty-state i{font-size:2rem;margin-bottom:.75rem;display:block;color:rgba(255,79,163,.3)}
+
+    /* flash messages */
+    .flash-ok{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#4ade80;border-radius:.65rem;padding:.7rem 1rem;font-size:.82rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+    .flash-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171;border-radius:.65rem;padding:.7rem 1rem;font-size:.82rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+
+    /* modal */
+    .adm-modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;padding:1rem}
+    .adm-modal-backdrop.open{display:flex}
+    .adm-modal{background:#20150F;border:1px solid rgba(255,255,255,.1);border-radius:1rem;padding:1.75rem;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+    .adm-modal h6{font-weight:700;font-size:.95rem;color:#fff;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+    .adm-modal h6 i{color:#FF2D88}
+    .adm-form-label{font-size:.75rem;color:rgba(255,255,255,.45);margin-bottom:.3rem;display:block}
+    .adm-form-control{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#fff;border-radius:.6rem;padding:.6rem .85rem;font-family:inherit;font-size:.84rem;margin-bottom:.85rem}
+    .adm-form-control:focus{outline:none;border-color:#FF2D88;box-shadow:0 0 0 3px rgba(255,79,163,.15)}
+    .adm-modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.25rem}
+    .adm-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1.1rem;border-radius:.55rem;font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;border:none}
+    .adm-btn-primary{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff}
+    .adm-btn-ghost{background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1)}
+
+    /* create btn */
+    .btn-create{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:.78rem;font-weight:600;padding:.5rem 1rem;border-radius:.6rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}
+
+    /* responsive */
+    @media(max-width:768px){
+      .adm-sidebar{display:none}
+      .adm-main{padding:1rem}
+      .stat-grid{grid-template-columns:1fr 1fr}
+      thead th:nth-child(n+4){display:none}
+      td:nth-child(n+4):not(:last-child){display:none}
+    }
+  </style>
+</head>
+<body>
+<div class="adm-wrap">
+
+  <!-- Sidebar -->
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-people-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Grupo<span style="color:#FF2D88">Turbo</span></div>
+        <div class="adm-brand-sub">Super Admin</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Painel</div>
+      <a class="adm-nav-item active" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <div class="adm-nav-section">Clientes</div>
+      <a class="adm-nav-item" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <button class="adm-nav-item" onclick="openModal('modalCreate')"><i class="bi bi-person-plus-fill"></i> Criar cliente</button>
+      <div class="adm-nav-section">Finanças</div>
+      <a class="adm-nav-item" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <div class="adm-nav-section">Sistema</div>
+      <a class="adm-nav-item" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item" href="/" target="_blank"><i class="bi bi-megaphone-fill" style="color:#FF2D88"></i> Página de vendas</a>
+      <a class="adm-nav-item" href="/dashboard"><i class="bi bi-box-arrow-right"></i> Ver o app</a>
+    </nav>
+    <div class="adm-sidebar-footer">
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="adm-nav-item" style="color:rgba(239,68,68,.7)"><i class="bi bi-power"></i> Sair do Admin</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="adm-main">
+
+    <!-- Top bar -->
+    <div class="adm-topbar">
+      <div>
+        <div class="adm-title">Painel <span>Admin</span></div>
+        <div class="adm-subtitle">Gerencie todos os clientes do Grupo Turbo</div>
+      </div>
+      <button class="btn-create" onclick="openModal('modalCreate')">
+        <i class="bi bi-plus-lg"></i> Novo cliente
+      </button>
+    </div>
+
+    <!-- Link de vendas -->
+    <div style="background:rgba(255,79,163,.1);border:1px solid rgba(255,79,163,.3);border-radius:.875rem;padding:1rem 1.1rem;margin-bottom:1.25rem">
+      <div style="font-size:.68rem;color:rgba(255,255,255,.4);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.5rem">
+        <i class="bi bi-megaphone-fill me-1" style="color:#FF2D88"></i>Link da Página de Vendas
+      </div>
+      <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+        <div style="flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid rgba(255,79,163,.2);border-radius:.45rem;padding:.45rem .75rem;font-size:.8rem;color:#FF2D88;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          <%= salesUrl %>
+        </div>
+        <button onclick="copySalesLink(this,'<%= salesUrl %>')" style="flex-shrink:0;background:rgba(255,79,163,.2);border:1px solid rgba(255,79,163,.4);color:#FF2D88;font-family:inherit;font-size:.75rem;font-weight:700;padding:.45rem .9rem;border-radius:.45rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap;transition:all .15s">
+          <i class="bi bi-clipboard"></i> Copiar link
+        </button>
+      </div>
+    </div>
+    <script>
+      function copySalesLink(btn, url) {
+        navigator.clipboard.writeText(url).then(function() {
+          var orig = btn.innerHTML;
+          btn.style.background = 'rgba(34,197,94,.2)';
+          btn.style.borderColor = 'rgba(34,197,94,.4)';
+          btn.style.color = '#22c55e';
+          btn.innerHTML = '<i class="bi bi-check-lg"></i> Copiado!';
+          setTimeout(function() {
+            btn.style.background = 'rgba(255,79,163,.2)';
+            btn.style.borderColor = 'rgba(255,79,163,.4)';
+            btn.style.color = '#FF2D88';
+            btn.innerHTML = orig;
+          }, 2500);
+        });
+      }
+    </script>
+
+    <!-- Flash messages (auto-convert to toast if query params) -->
+    <% if (flash) { %>
+    <div class="flash-ok" id="serverFlashOk"><i class="bi bi-check-circle-fill"></i> <%= flash %></div>
+    <% } %>
+    <% if (flashErr) { %>
+    <div class="flash-err" id="serverFlashErr"><i class="bi bi-exclamation-circle-fill"></i> <%= flashErr %></div>
+    <% } %>
+    <script>
+      (function() {
+        var params = new URLSearchParams(location.search);
+        var msg = params.get('msg');
+        var err = params.get('err');
+        if (msg && window.GTToast) { GTToast.success(decodeURIComponent(msg)); }
+        if (err && window.GTToast) { GTToast.error(decodeURIComponent(err)); }
+        if (msg || err) {
+          var url = new URL(location.href);
+          url.searchParams.delete('msg'); url.searchParams.delete('err');
+          history.replaceState({}, '', url.toString());
+        }
+        // Hide server-rendered banners if toast already shown
+        var okEl = document.getElementById('serverFlashOk');
+        var errEl = document.getElementById('serverFlashErr');
+        if (msg && okEl) okEl.style.display = 'none';
+        if (err && errEl) errEl.style.display = 'none';
+      })();
+    </script>
+
+    <!-- Stat cards -->
+    <%
+      const total      = tenants.length;
+      const ativos     = tenants.filter(t => t.subscription_status === 'active').length;
+      const pendentes  = tenants.filter(t => t.subscription_status === 'pending' || t.subscription_status === 'past_due').length;
+      const suspensos  = tenants.filter(t => t.subscription_status === 'suspended').length;
+      const receita    = ativos * 100;
+      const totalMsgs  = tenants.reduce((s,t) => s + t.messages, 0);
+    %>
+    <div class="stat-grid">
+      <div class="stat-card pink">
+        <div class="stat-num"><%= total %></div>
+        <div class="stat-label">Total de clientes</div>
+        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-num"><%= ativos %></div>
+        <div class="stat-label">Assinaturas ativas</div>
+        <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-num"><%= pendentes %></div>
+        <div class="stat-label">Pendentes / Atrasados</div>
+        <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-num"><%= suspensos %></div>
+        <div class="stat-label">Suspensos</div>
+        <div class="stat-icon"><i class="bi bi-slash-circle-fill"></i></div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-num">R$<%= receita %></div>
+        <div class="stat-label">Receita estimada/mês</div>
+        <div class="stat-icon"><i class="bi bi-currency-dollar"></i></div>
+      </div>
+      <div class="stat-card" style="border-color:rgba(167,139,250,.2)">
+        <div class="stat-num" style="color:#a78bfa"><%= totalMsgs %></div>
+        <div class="stat-label">Mensagens criadas</div>
+        <div class="stat-icon" style="color:#a78bfa"><i class="bi bi-chat-dots-fill"></i></div>
+      </div>
+    </div>
+
+    <!-- Clients table -->
+    <div class="adm-section">
+      <div class="adm-section-header">
+        <div class="adm-section-title"><i class="bi bi-people-fill"></i> Clientes cadastrados (<%= total %>)</div>
+        <button class="btn-create" onclick="openModal('modalCreate')"><i class="bi bi-plus-lg"></i> Novo</button>
+      </div>
+
+      <% if (tenants.length === 0) { %>
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        Nenhum cliente cadastrado ainda.<br>Clique em "Novo cliente" para criar o primeiro.
+      </div>
+      <% } else { %>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cliente</th>
+              <th>Status</th>
+              <th>Grupos</th>
+              <th>Msgs</th>
+              <th>Cadastro</th>
+              <th>Vence</th>
+              <th style="text-align:right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% tenants.forEach(t => {
+              const isActive = t.plan === 'active' && t.subscription_status === 'active';
+              const badgeClass = {
+                active: 'badge-active',
+                pending: 'badge-pending',
+                suspended: 'badge-suspended',
+                past_due: 'badge-past_due',
+              }[t.subscription_status] || 'badge-pending';
+              const badgeLabel = {
+                active: 'Ativo',
+                pending: 'Pendente',
+                suspended: 'Suspenso',
+                past_due: 'Atrasado',
+              }[t.subscription_status] || t.subscription_status;
+              const badgeIcon = {
+                active: 'bi-check-circle-fill',
+                pending: 'bi-clock-fill',
+                suspended: 'bi-slash-circle',
+                past_due: 'bi-exclamation-triangle-fill',
+              }[t.subscription_status] || 'bi-clock';
+            %>
+            <tr>
+              <td style="color:rgba(255,255,255,.25);font-size:.72rem"><%= t.id %></td>
+              <td>
+                <div style="font-weight:600;color:#fff;font-size:.82rem;line-height:1.2"><%= t.name %></div>
+                <div style="color:rgba(255,255,255,.35);font-size:.72rem;margin-top:.1rem"><%= t.email %></div>
+              </td>
+              <td>
+                <span class="badge-status <%= badgeClass %>">
+                  <i class="bi <%= badgeIcon %>"></i><%= badgeLabel %>
+                </span>
+              </td>
+              <td style="color:rgba(255,255,255,.55)"><%= t.groups %></td>
+              <td style="color:rgba(255,255,255,.55)"><%= t.messages %></td>
+              <td style="color:rgba(255,255,255,.35);font-size:.74rem"><%= new Date(t.created_at).toLocaleDateString('pt-BR') %></td>
+              <td style="color:rgba(255,255,255,.35);font-size:.74rem">
+                <%= t.subscription_ends_at ? new Date(t.subscription_ends_at + 'Z').toLocaleDateString('pt-BR') : '—' %>
+              </td>
+              <td style="text-align:right">
+                <div style="display:flex;gap:.35rem;justify-content:flex-end;flex-wrap:wrap">
+                  <form method="POST" action="/admin/tenant/<%= t.id %>/toggle" style="display:inline">
+                    <button type="submit" class="act-btn <%= isActive ? 'act-suspend' : 'act-activate' %>">
+                      <i class="bi <%= isActive ? 'bi-pause-fill' : 'bi-play-fill' %>"></i>
+                      <%= isActive ? 'Suspender' : 'Ativar' %>
+                    </button>
+                  </form>
+                  <button class="act-btn act-pwd"
+                    onclick="openResetModal(<%= t.id %>, '<%= t.name.replace(/'/g, "\\'") %>')">
+                    <i class="bi bi-key-fill"></i> Senha
+                  </button>
+                  <form method="POST" action="/admin/tenant/<%= t.id %>/delete" style="display:inline"
+                    data-confirm="Excluir <%= t.name %>? Isso apaga todos os dados do cliente.">
+                    <button type="submit" class="act-btn act-del">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+
+    <p style="font-size:.72rem;color:rgba(255,255,255,.2);margin-top:1.25rem;text-align:center">
+      Grupo Turbo Admin &mdash; Acesso restrito
+    </p>
+  </main>
+</div>
+
+<!-- ── Modal: Criar cliente ─────────────────────────────────────── -->
+<div class="adm-modal-backdrop" id="modalCreate">
+  <div class="adm-modal">
+    <h6><i class="bi bi-person-plus-fill"></i> Criar novo cliente</h6>
+    <form method="POST" action="/admin/tenant/create">
+      <label class="adm-form-label">Nome do salão / negócio</label>
+      <input type="text" name="name" class="adm-form-control" placeholder="Ex: Studio Beauty da Ana" required>
+
+      <label class="adm-form-label">Email</label>
+      <input type="email" name="email" class="adm-form-control" placeholder="cliente@email.com" required>
+
+      <label class="adm-form-label">Senha inicial</label>
+      <input type="text" name="password" class="adm-form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+
+      <div style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:-.4rem;margin-bottom:.85rem">
+        <i class="bi bi-info-circle me-1"></i>Passe essas credenciais para a cliente via WhatsApp.
+      </div>
+
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalCreate')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Criar conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Redefinir senha ───────────────────────────────────── -->
+<div class="adm-modal-backdrop" id="modalResetPwd">
+  <div class="adm-modal">
+    <h6><i class="bi bi-key-fill"></i> Redefinir senha — <span id="resetClientName" style="color:#FF2D88"></span></h6>
+    <form method="POST" id="formResetPwd" action="">
+      <label class="adm-form-label">Nova senha</label>
+      <input type="text" name="password" class="adm-form-control" placeholder="Mínimo 6 caracteres" required minlength="6">
+      <div style="font-size:.72rem;color:rgba(255,255,255,.3);margin-top:-.4rem;margin-bottom:.85rem">
+        <i class="bi bi-info-circle me-1"></i>Informe a nova senha para a cliente.
+      </div>
+      <div class="adm-modal-actions">
+        <button type="button" class="adm-btn adm-btn-ghost" onclick="closeModal('modalResetPwd')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary"><i class="bi bi-check-lg"></i> Salvar senha</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function openResetModal(tenantId, name) {
+  document.getElementById('resetClientName').textContent = name;
+  document.getElementById('formResetPwd').action = '/admin/tenant/' + tenantId + '/reset-password';
+  openModal('modalResetPwd');
+}
+// close on backdrop click
+document.querySelectorAll('.adm-modal-backdrop').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+});
+</script>
+</body>
+</html>

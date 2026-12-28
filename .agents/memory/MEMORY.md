@@ -1,0 +1,10 @@
+- [EJS template literal JS escaping](ejs-template-literal-js-escaping.md) — `\n`, `\.` etc. inside `const body = \`...\`` are processed by Node.js, stripping backslashes and breaking browser JS.
+- [Grupo Turbo AJAX pattern](grupo-turbo-ajax.md) — all POST routes check `x-requested-with: XMLHttpRequest` and return JSON; global ajax-forms.js intercepts and shows GTToast.
+- [EJS nested tag rule](ejs-nested-tag.md) — NEVER use `<%= %>` inside `const body = \`...\`` in any view — causes "Could not find matching close tag" 500 error. Use `${locals.varName}` JS interpolation instead.
+- [WhatsApp zombie session](whatsapp-zombie-session.md) — whatsapp-web.js doesn't emit `disconnected` when the page silently dies; needs an active getState() heartbeat + protocolTimeout, not event-driven detection.
+- [WhatsApp init bloqueio](whatsapp-init-fix.md) — NUNCA await initializeClient() em rotas; usar void. client.initialize() usa page.goto(timeout:0) e pode travar para sempre.
+- [WhatsApp session persistence](whatsapp-session-persistence.md) — Backup DEVE incluir session/Default COMPLETO (inclui ServiceWorker + LevelDB), não só LocalStorage+Cookies. destroyClient deve preservar authMethod/pairingPhone. auth_failure precisa de auto-reconnect.
+- [Session backup bugs B1+B2](session-backup-bugs.md) — Backup missing IndexedDB (30s too short) + hasLocalSession skipped DB restore for stale QR-state session dirs. Both fixed; user must scan QR once.
+- [SequenceBuilder blocks display pattern](sb-blocks-display.md) — messages with blocks have content='', blocks=JSON; cards/edit must use blockText(m)/blockFirstMedia(m) helpers not m.content; edit modal uses editSB with skipInitialBlock:true.
+- [WhatsApp SSE always-on pattern](wa-sse-pattern.md) — SSE must always be started (not just during initializing); sends current status on connect; keepalive ping 25s; reconnecting flag on state prevents UI flash during auto-reconnect.
+- [PG advisory lock + pool release bug](pg-advisory-lock-pool-bug.md) — MUST call pg_advisory_unlock($1) BEFORE conn.release(); release() alone keeps lock alive on pooled physical connection causing self-deadlock across retries.

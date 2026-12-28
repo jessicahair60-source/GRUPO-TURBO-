@@ -1,0 +1,147 @@
+<%
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const _cats = categories || [];
+const _mods = modules || [];
+const _countMap = countMap || {};
+const _progMap = progressMap || {};
+
+const catModMap = {};
+for (const cat of _cats) catModMap[cat.id] = [];
+const uncategorized = [];
+for (const m of _mods) {
+  if (m.category_id && catModMap[m.category_id] !== undefined) {
+    catModMap[m.category_id].push(m);
+  } else {
+    uncategorized.push(m);
+  }
+}
+
+const heroMod = _mods.find(function(m){ return m.cover_image; }) || (_mods.length ? _mods[0] : null);
+const heroBg = heroMod && heroMod.cover_image
+  ? `background-image:url(/${esc(heroMod.cover_image)});background-size:cover;background-position:center;`
+  : '';
+
+const totalLessons = Object.values(_countMap).reduce(function(a,b){ return a+b; }, 0);
+const doneLessons  = Object.values(_progMap).reduce(function(a,b){ return a+b; }, 0);
+const overallPct   = totalLessons > 0 ? Math.round((doneLessons / totalLessons) * 100) : 0;
+
+function renderCard(m) {
+  const total = _countMap[m.id] || 0;
+  const done  = _progMap[m.id]  || 0;
+  const pct   = total > 0 ? Math.round((done / total) * 100) : 0;
+  const thumbHtml = m.cover_image
+    ? `<img class="nf-thumb-img" src="/${esc(m.cover_image)}" alt="${esc(m.title)}" loading="lazy">`
+    : `<div class="nf-thumb-ph"><i class="bi bi-collection-play"></i></div>`;
+  const progressHtml = total > 0
+    ? `<div class="nf-card-progress"><div class="nf-prog-bar"><div class="nf-prog-fill" style="width:${pct}%"></div></div><span class="nf-prog-txt">${done}/${total} aulas</span></div>`
+    : `<div class="nf-prog-txt" style="color:rgba(255,255,255,.3)"><i class="bi bi-play-circle"></i> ${total} aulas</div>`;
+  const doneBadge = pct === 100 ? `<div class="nf-done-badge"><i class="bi bi-check-circle-fill"></i></div>` : '';
+  return `<a class="nf-card" href="/area-de-membros/${m.id}">
+  <div class="nf-thumb">${thumbHtml}<div class="nf-play-ov"><i class="bi bi-play-fill"></i></div>${doneBadge}</div>
+  <div class="nf-card-body"><div class="nf-card-title">${esc(m.title)}</div>${progressHtml}</div>
+</a>`;
+}
+
+function renderSection(label, mods) {
+  if (!mods || mods.length === 0) return '';
+  return `<section class="nf-section">
+  <h2 class="nf-section-title">${label}</h2>
+  <div class="nf-row">${mods.map(renderCard).join('')}</div>
+</section>`;
+}
+
+const hasCategoryContent = _cats.some(function(c){ return catModMap[c.id] && catModMap[c.id].length > 0; });
+
+const body = `
+<style>
+.ma-wrap{padding:0;overflow-x:hidden}
+.nf-hero{position:relative;min-height:280px;display:flex;align-items:flex-end;background:#0d0d18;overflow:hidden}
+.nf-hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,79,163,.12) 0%,rgba(139,92,246,.08) 100%)}
+.nf-hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,15,.1) 0%,rgba(10,10,15,.85) 100%)}
+.nf-hero-content{position:relative;z-index:1;padding:2rem 1.5rem 2rem;max-width:700px}
+.nf-hero-eyebrow{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#FF2D88;margin-bottom:.5rem}
+.nf-hero-title{font-size:1.65rem;font-weight:800;color:#fff;line-height:1.2;margin-bottom:.5rem}
+.nf-hero-sub{font-size:.85rem;color:rgba(255,255,255,.55);margin-bottom:1.25rem;line-height:1.5}
+.nf-hero-actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.nf-hero-btn{display:inline-flex;align-items:center;gap:.4rem;font-family:inherit;font-size:.82rem;font-weight:700;padding:.65rem 1.25rem;border-radius:.6rem;text-decoration:none;border:none;cursor:pointer;transition:opacity .15s}
+.nf-hero-btn-primary{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff}
+.nf-hero-btn-outline{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15)}
+.nf-hero-btn:hover{opacity:.85}
+.nf-hero-prog{display:flex;align-items:center;gap:.6rem;font-size:.72rem;color:rgba(255,255,255,.45)}
+.nf-hero-prog-bar{width:80px;height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
+.nf-hero-prog-fill{height:100%;background:linear-gradient(90deg,#FF2D88,#8b5cf6);border-radius:2px}
+
+.nf-body{padding:1.5rem}
+.nf-section{margin-bottom:2rem}
+.nf-section-title{font-size:.82rem;font-weight:700;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.9rem;display:flex;align-items:center;gap:.4rem}
+.nf-section-title::before{content:'';display:inline-block;width:3px;height:1em;background:linear-gradient(#FF2D88,#8b5cf6);border-radius:2px;flex-shrink:0}
+
+.nf-row{display:flex;gap:.9rem;overflow-x:auto;padding-bottom:.75rem;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.nf-row::-webkit-scrollbar{height:3px}
+.nf-row::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+
+.nf-card{flex:0 0 220px;scroll-snap-align:start;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:.9rem;overflow:hidden;text-decoration:none;display:block;transition:transform .2s,border-color .2s,box-shadow .2s}
+.nf-card:hover{transform:scale(1.04) translateY(-2px);border-color:rgba(255,79,163,.35);box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:2;position:relative}
+.nf-thumb{position:relative;aspect-ratio:16/9;background:#0d0d18;overflow:hidden}
+.nf-thumb-img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.nf-card:hover .nf-thumb-img{transform:scale(1.06)}
+.nf-thumb-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,79,163,.1),rgba(139,92,246,.1));color:rgba(255,255,255,.2);font-size:2rem}
+.nf-play-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s;font-size:2rem;color:#fff}
+.nf-card:hover .nf-play-ov{opacity:1}
+.nf-done-badge{position:absolute;top:.5rem;right:.5rem;width:1.4rem;height:1.4rem;border-radius:50%;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#fff}
+
+.nf-card-body{padding:.75rem}
+.nf-card-title{font-size:.8rem;font-weight:700;color:#fff;margin-bottom:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nf-card-progress{display:flex;align-items:center;gap:.4rem}
+.nf-prog-bar{flex:1;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.nf-prog-fill{height:100%;background:linear-gradient(90deg,#FF2D88,#8b5cf6);border-radius:2px}
+.nf-prog-txt{font-size:.65rem;color:rgba(255,255,255,.35);white-space:nowrap}
+
+.nf-empty{text-align:center;padding:4rem 1rem;opacity:.6}
+.nf-empty i{font-size:3.5rem;display:block;margin-bottom:1rem;color:rgba(255,255,255,.1)}
+.nf-empty h3{font-size:1rem;font-weight:700;color:rgba(255,255,255,.45);margin-bottom:.4rem}
+.nf-empty p{font-size:.78rem;color:rgba(255,255,255,.3)}
+
+@media(max-width:480px){
+  .nf-card{flex:0 0 165px}
+  .nf-hero-title{font-size:1.3rem}
+  .nf-body{padding:1rem}
+}
+</style>
+
+<div class="ma-wrap">
+  <!-- Hero -->
+  <div class="nf-hero">
+    <div class="nf-hero-bg" ${heroBg ? `style="${heroBg}"` : ''}></div>
+    <div class="nf-hero-overlay"></div>
+    <div class="nf-hero-content">
+      <div class="nf-hero-eyebrow"><i class="bi bi-collection-play-fill"></i> Área de Membros</div>
+      <h1 class="nf-hero-title">Seu centro de aprendizado</h1>
+      <p class="nf-hero-sub">Acesse os módulos e aulas disponíveis. Acompanhe seu progresso e evolua no seu ritmo.</p>
+      <div class="nf-hero-actions">
+        ${heroMod ? `<a class="nf-hero-btn nf-hero-btn-primary" href="/area-de-membros/${heroMod.id}"><i class="bi bi-play-fill"></i> Começar agora</a>` : ''}
+        ${totalLessons > 0 ? `<div class="nf-hero-prog"><div class="nf-hero-prog-bar"><div class="nf-hero-prog-fill" style="width:${overallPct}%"></div></div><span>${doneLessons}/${totalLessons} aulas</span></div>` : ''}
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="nf-body">
+    ${_mods.length === 0 ? `
+    <div class="nf-empty">
+      <i class="bi bi-collection-play"></i>
+      <h3>Nenhum conteúdo disponível ainda</h3>
+      <p>Em breve novos módulos e aulas serão adicionados para você.</p>
+    </div>
+    ` : hasCategoryContent ? `
+      ${_cats.map(function(cat){ return renderSection(esc(cat.title), catModMap[cat.id]); }).join('')}
+      ${renderSection('Outros módulos', uncategorized)}
+    ` : `
+      ${renderSection('Todos os módulos', _mods)}
+    `}
+  </div>
+</div>
+`;
+%>
+<%- include('layout', { title, body }) %>

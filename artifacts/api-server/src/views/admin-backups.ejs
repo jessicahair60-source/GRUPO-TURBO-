@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backups — Grupo Turbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/custom.css">
+  <script src="/js/toast.js"></script>
+  <script src="/js/ajax-forms.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+    .adm-wrap{display:flex;min-height:100dvh}
+    .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh}
+    .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+    .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+    .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff;line-height:1.1}
+    .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35);font-weight:400}
+    .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+    .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+    .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+    .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+    .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+    .adm-sidebar-footer{padding:.75rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+    .adm-main{flex:1;display:flex;flex-direction:column;padding:2rem;overflow-y:auto}
+    .adm-header{margin-bottom:2rem}
+    .adm-title{font-size:1.5rem;font-weight:700;color:#fff;margin:0}
+    .adm-subtitle{font-size:.82rem;color:rgba(255,255,255,.4);margin-top:.25rem}
+    .card-dark{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:.75rem;padding:1.25rem}
+    .badge-label{background:rgba(255,79,163,.15);color:#FF2D88;border-radius:.35rem;font-size:.65rem;padding:.15rem .4rem;font-weight:600;text-transform:uppercase}
+    .badge-auto{background:rgba(99,102,241,.15);color:#a5b4fc;border-radius:.35rem;font-size:.65rem;padding:.15rem .4rem;font-weight:600;text-transform:uppercase}
+    .tbl{width:100%;border-collapse:collapse;font-size:.82rem}
+    .tbl th{color:rgba(255,255,255,.35);font-weight:500;padding:.5rem .75rem;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+    .tbl td{padding:.65rem .75rem;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+    .tbl tr:last-child td{border-bottom:none}
+    .btn-pink{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none;border-radius:.5rem;padding:.5rem 1rem;font-size:.8rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+    .btn-pink:hover{opacity:.9;color:#fff}
+    .btn-outline-sm{background:transparent;border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);border-radius:.4rem;padding:.3rem .7rem;font-size:.75rem;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.3rem;transition:.15s}
+    .btn-outline-sm:hover{border-color:#FF2D88;color:#FF2D88}
+    .info-box{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:.6rem;padding:1rem 1.25rem;font-size:.8rem;color:rgba(255,255,255,.6);line-height:1.6}
+    .info-box strong{color:#a5b4fc}
+
+    /* responsive */
+    @media(max-width:768px){
+      .adm-sidebar{display:none}
+      .adm-main{padding:1rem}
+      .row.g-3>.col-lg-8,.row.g-3>.col-lg-4{width:100%}
+    }
+    .alert-success-dark{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#86efac;border-radius:.5rem;padding:.6rem 1rem;font-size:.8rem;margin-bottom:1rem}
+    .alert-danger-dark{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;border-radius:.5rem;padding:.6rem 1rem;font-size:.8rem;margin-bottom:1rem}
+    .empty-state{text-align:center;padding:3rem;color:rgba(255,255,255,.25)}
+    .empty-state i{font-size:2.5rem;display:block;margin-bottom:.75rem}
+  </style>
+</head>
+<body>
+<div class="adm-wrap">
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-rocket-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Grupo<span style="color:#FF2D88">Turbo</span></div>
+        <div class="adm-brand-sub">Super Admin</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Painel</div>
+      <a class="adm-nav-item" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <div class="adm-nav-section">Clientes</div>
+      <a class="adm-nav-item" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <div class="adm-nav-section">Finanças</div>
+      <a class="adm-nav-item" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <div class="adm-nav-section">Sistema</div>
+      <a class="adm-nav-item active" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item" href="/" target="_blank"><i class="bi bi-megaphone-fill" style="color:#FF2D88"></i> Página de vendas</a>
+      <a class="adm-nav-item" href="/dashboard"><i class="bi bi-box-arrow-right"></i> Ver o app</a>
+    </nav>
+    <div class="adm-sidebar-footer">
+      <form method="POST" action="/admin/logout">
+        <button type="submit" class="adm-nav-item" style="color:rgba(239,68,68,.7)"><i class="bi bi-power"></i> Sair do Admin</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="adm-main">
+    <div class="adm-header">
+      <h1 class="adm-title"><i class="bi bi-database-fill-down" style="color:#FF2D88"></i> Backups do Banco de Dados</h1>
+      <p class="adm-subtitle">Backup automático diário às 03h00 (horário de Brasília) • Até 7 backups mantidos</p>
+    </div>
+
+    <% if (msg) { %><div class="alert-success-dark"><i class="bi bi-check-circle-fill"></i> <%= msg %></div><% } %>
+    <% if (err) { %><div class="alert-danger-dark"><i class="bi bi-exclamation-triangle-fill"></i> <%= err %></div><% } %>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="card-dark">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+              <div style="font-weight:600;color:#fff;font-size:.9rem">Backups disponíveis</div>
+              <div style="font-size:.75rem;color:rgba(255,255,255,.4)"><%= backups.length %> backup(s) armazenado(s) no PostgreSQL</div>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+              <% if (backups.length > 0) { %>
+              <a href="/admin/backups/latest/download" class="btn-outline-sm"><i class="bi bi-download"></i> Baixar último</a>
+              <% } %>
+              <form method="POST" action="/admin/backups/create" style="display:inline">
+                <button type="submit" class="btn-pink"><i class="bi bi-plus-circle-fill"></i> Criar agora</button>
+              </form>
+            </div>
+          </div>
+
+          <% if (backups.length === 0) { %>
+          <div class="empty-state">
+            <i class="bi bi-database-slash"></i>
+            <div>Nenhum backup criado ainda.</div>
+            <div style="font-size:.75rem;margin-top:.5rem">Clique em "Criar agora" para gerar o primeiro backup manualmente.</div>
+          </div>
+          <% } else { %>
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Data / hora</th>
+                <th>Tipo</th>
+                <th>Tamanho</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% backups.forEach(function(b) { %>
+              <tr>
+                <td style="color:rgba(255,255,255,.35);font-size:.75rem">#<%= b.id %></td>
+                <td>
+                  <%= new Date(b.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) %>
+                </td>
+                <td>
+                  <% if (b.label === 'manual') { %>
+                  <span class="badge-label">Manual</span>
+                  <% } else { %>
+                  <span class="badge-auto">Auto</span>
+                  <% } %>
+                </td>
+                <td style="color:rgba(255,255,255,.5)">
+                  <%= (b.size_bytes / 1024).toFixed(1) %> KB
+                </td>
+                <td>
+                  <a href="/admin/backups/<%= b.id %>/download" class="btn-outline-sm"><i class="bi bi-download"></i> Baixar</a>
+                </td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="info-box">
+          <strong><i class="bi bi-info-circle-fill"></i> O que é incluído no backup?</strong>
+          <ul style="margin:.5rem 0 0;padding-left:1.2rem">
+            <li>Todos os clientes (sem senhas)</li>
+            <li>Grupos e mensagens</li>
+            <li>Configurações por cliente</li>
+            <li>Estado de rotação</li>
+            <li>Últimos 10.000 logs</li>
+          </ul>
+          <hr style="border-color:rgba(255,255,255,.1);margin:.75rem 0">
+          <strong><i class="bi bi-shield-fill-check"></i> Segurança</strong><br>
+          Os backups são armazenados no próprio banco de dados PostgreSQL do sistema. Faça o download regularmente e guarde em local seguro (Drive, Dropbox, etc.).
+          <hr style="border-color:rgba(255,255,255,.1);margin:.75rem 0">
+          <strong><i class="bi bi-clock-fill"></i> Agendamento automático</strong><br>
+          Backup automático todos os dias às <strong>03h00</strong> (Brasília). Os 7 backups mais recentes são mantidos.
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

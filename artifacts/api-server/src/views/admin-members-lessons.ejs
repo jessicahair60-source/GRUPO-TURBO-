@@ -1,0 +1,326 @@
+<%
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+%>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Aulas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/custom.css">
+<script src="/js/toast.js"></script>
+<script src="/js/ajax-forms.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:'Poppins',sans-serif;background:#130B07;color:#4A3325;min-height:100dvh;margin:0}
+  .adm-wrap{display:flex;min-height:100dvh}
+  .adm-sidebar{width:220px;background:rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;position:sticky;top:0;height:100dvh}
+  .adm-brand{display:flex;align-items:center;gap:.6rem;padding:0 1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07)}
+  .adm-brand-icon{width:2rem;height:2rem;border-radius:.5rem;background:linear-gradient(135deg,#FF2D88,#E0187A);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+  .adm-brand-txt{font-weight:700;font-size:.92rem;color:#fff}
+  .adm-brand-sub{font-size:.65rem;color:rgba(255,255,255,.35)}
+  .adm-nav{display:flex;flex-direction:column;gap:.15rem;padding:1rem .75rem;flex:1}
+  .adm-nav-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:.6rem;font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+  .adm-nav-item:hover,.adm-nav-item.active{background:rgba(255,79,163,.12);color:#FF2D88}
+  .adm-nav-item i{font-size:.95rem;width:1rem;text-align:center}
+  .adm-nav-section{font-size:.65rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.08em;padding:.75rem .75rem .25rem;font-weight:600}
+  .adm-main{flex:1;min-width:0;padding:2rem;overflow-x:hidden}
+  .adm-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+  .adm-title{font-size:1.25rem;font-weight:700;color:#fff}
+  .adm-btn{font-family:inherit;display:inline-flex;align-items:center;gap:.4rem;font-weight:700;font-size:.75rem;padding:.55rem .9rem;border-radius:.5rem;border:1px solid transparent;cursor:pointer;transition:opacity .15s}
+  .adm-btn-primary{background:linear-gradient(135deg,#FF2D88,#E0187A);color:#fff;border:none}
+  .adm-btn-outline{background:rgba(255,255,255,.05);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.12)}
+  .adm-btn:hover{opacity:.88}
+  .adm-btn-sm{padding:.4rem .6rem;font-size:.7rem}
+
+  .lesson-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:1rem;padding:1rem;display:flex;gap:1rem;align-items:flex-start;transition:transform .15s,border-color .15s}
+  .lesson-card:hover{transform:translateY(-1px);border-color:rgba(255,79,163,.25)}
+  .lesson-thumb{width:120px;height:68px;border-radius:.6rem;object-fit:cover;flex-shrink:0}
+  .lesson-thumb-placeholder{width:120px;height:68px;border-radius:.6rem;background:linear-gradient(135deg,rgba(255,79,163,.1),rgba(139,92,246,.1));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.2);font-size:1.5rem;flex-shrink:0}
+  .lesson-body{flex:1;min-width:0}
+  .lesson-title{font-size:.85rem;font-weight:700;color:#fff;margin-bottom:.2rem}
+  .lesson-desc{font-size:.72rem;color:rgba(255,255,255,.45);line-height:1.4;margin-bottom:.5rem}
+  .lesson-meta{font-size:.65rem;color:rgba(255,255,255,.3);margin-bottom:.5rem}
+  .lesson-actions{display:flex;gap:.4rem}
+  .lesson-list{display:flex;flex-direction:column;gap:.75rem}
+  .drag-handle{cursor:grab;color:rgba(255,255,255,.3);font-size:1rem;padding:0 .25rem;flex-shrink:0;display:flex;align-items:center;height:68px}
+  .drag-handle:active{cursor:grabbing}
+  .lesson-card.dragging{opacity:.5}
+  .lesson-card.drag-over{border-color:#FF2D88}
+
+  .form-label{font-size:.75rem;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:.35rem;display:block}
+  .form-input{font-family:inherit;width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:.5rem;padding:.6rem .75rem;font-size:.8rem;color:#fff;outline:none;transition:border-color .15s}
+  .form-input:focus{border-color:#FF2D88}
+  .form-textarea{min-height:60px;resize:vertical}
+  .form-group{margin-bottom:.9rem}
+  .form-tab{display:flex;gap:.3rem;margin-bottom:.9rem}
+  .form-tab-btn{font-family:inherit;font-size:.75rem;font-weight:700;padding:.4rem .75rem;border-radius:.4rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);cursor:pointer;transition:all .15s}
+  .form-tab-btn.active{background:rgba(255,79,163,.15);color:#FF2D88;border-color:rgba(255,79,163,.3)}
+  .form-tab-content{display:none}
+  .form-tab-content.active{display:block}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:1000;padding:1rem}
+  .modal-overlay.open{display:flex}
+  .modal-content{background:#20150F;border:1px solid rgba(255,255,255,.1);border-radius:1rem;padding:1.5rem;width:100%;max-width:520px;max-height:90dvh;overflow:auto}
+  .modal-header{font-size:1.05rem;font-weight:700;color:#fff;margin-bottom:1rem}
+  .flash{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:.6rem;padding:.6rem .9rem;font-size:.78rem;margin-bottom:1rem;display:flex;align-items:center;gap:.4rem}
+  .flash-ok{color:#4ade80}
+  .flash-err{color:#f87171}
+</style>
+</head>
+<body>
+<div class="adm-wrap">
+  <aside class="adm-sidebar">
+    <div class="adm-brand">
+      <div class="adm-brand-icon"><i class="bi bi-shield-lock-fill" style="color:#fff"></i></div>
+      <div>
+        <div class="adm-brand-txt">Admin</div>
+        <div class="adm-brand-sub">Grupo Turbo</div>
+      </div>
+    </div>
+    <nav class="adm-nav">
+      <div class="adm-nav-section">Gerenciar</div>
+      <a class="adm-nav-item" href="/admin"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <a class="adm-nav-item" href="/admin/clientes"><i class="bi bi-people-fill"></i> Ver clientes</a>
+      <a class="adm-nav-item" href="/admin/custos"><i class="bi bi-graph-up-arrow"></i> Custos & Uso</a>
+      <a class="adm-nav-item" href="/admin/backups"><i class="bi bi-database-fill-down"></i> Backups</a>
+      <a class="adm-nav-item active" href="/admin/members"><i class="bi bi-collection-play-fill"></i> Área de Membros</a>
+    </nav>
+  </aside>
+
+  <main class="adm-main">
+    <div class="adm-topbar">
+      <div>
+        <div class="adm-title"><%= esc(module.title) %></div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.35)"><a href="/admin/members" style="color:#FF2D88;text-decoration:none"><i class="bi bi-arrow-left"></i> Área de Membros</a></div>
+      </div>
+      <button class="adm-btn adm-btn-primary" onclick="openLessonModal()">
+        <i class="bi bi-plus-lg"></i> Nova Aula
+      </button>
+    </div>
+
+    <% if (flash) { %>
+      <div class="flash flash-ok" id="serverFlashOk"><i class="bi bi-check-circle-fill"></i> <%= flash %></div>
+    <% } %>
+    <% if (flashErr) { %>
+      <div class="flash flash-err" id="serverFlashErr"><i class="bi bi-exclamation-circle-fill"></i> <%= flashErr %></div>
+    <% } %>
+    <script>
+      (function() {
+        var params = new URLSearchParams(location.search);
+        var msg = params.get('msg'); var err = params.get('err');
+        if (msg && window.GTToast) { GTToast.success(decodeURIComponent(msg)); }
+        if (err && window.GTToast) { GTToast.error(decodeURIComponent(err)); }
+        if (msg || err) {
+          var url = new URL(location.href);
+          url.searchParams.delete('msg'); url.searchParams.delete('err');
+          history.replaceState({}, '', url.toString());
+        }
+        var okEl = document.getElementById('serverFlashOk');
+        var errEl = document.getElementById('serverFlashErr');
+        if (msg && okEl) okEl.style.display = 'none';
+        if (err && errEl) errEl.style.display = 'none';
+      })();
+    </script>
+
+    <% if (!lessons || lessons.length === 0) { %>
+      <div style="text-align:center;padding:3rem 1rem;opacity:.6">
+        <i class="bi bi-play-circle" style="font-size:3rem;display:block;margin-bottom:1rem;color:rgba(255,255,255,.15)"></i>
+        <div style="font-size:.9rem;font-weight:700;color:rgba(255,255,255,.5)">Nenhuma aula neste módulo</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.3);margin-top:.4rem">Clique em "Nova Aula" para adicionar</div>
+      </div>
+    <% } else { %>
+      <div class="lesson-list" id="lessonList">
+        <% lessons.forEach(function(l) { %>
+        <div class="lesson-card" data-id="<%= l.id %>" draggable="true">
+          <span class="drag-handle"><i class="bi bi-grip-vertical"></i></span>
+          <% if (l.cover_image) { %>
+            <img class="lesson-thumb" src="<%= l.cover_image %>" alt="<%= esc(l.title) %>">
+          <% } else { %>
+            <div class="lesson-thumb-placeholder"><i class="bi bi-play-circle"></i></div>
+          <% } %>
+          <div class="lesson-body">
+            <div class="lesson-title"><%= esc(l.title) %></div>
+            <div class="lesson-desc"><%= esc(l.description || 'Sem descrição.') %></div>
+            <div class="lesson-meta">
+              <% if (l.video_type === 'upload') { %>
+                <i class="bi bi-file-earmark-play"></i> Vídeo upload
+              <% } else { %>
+                <i class="bi bi-link-45deg"></i> Link externo
+              <% } %>
+            </div>
+            <div class="lesson-actions">
+              <button class="adm-btn adm-btn-outline adm-btn-sm" onclick="openEditLesson(<%= l.id %>, '<%= esc(l.title) %>', '<%= esc(l.description || '') %>', '<%= esc(l.video_url || '') %>', '<%= l.video_type %>')">
+                <i class="bi bi-pencil"></i> Editar
+              </button>
+              <form method="POST" action="/admin/members/<%= module.id %>/lessons/<%= l.id %>/delete" style="display:inline" data-confirm="Excluir esta aula?">
+                <button class="adm-btn adm-btn-outline adm-btn-sm" type="submit">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </main>
+</div>
+
+<!-- ── Modal: Nova Aula ── -->
+<div class="modal-overlay" id="lessonModal">
+  <div class="modal-content">
+    <div class="modal-header">Nova Aula</div>
+    <form method="POST" action="/admin/members/<%= module.id %>/lessons" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Título</label>
+        <input class="form-input" type="text" name="title" required placeholder="Ex: Aula 1 — Como começar">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-input form-textarea" name="description" placeholder="Resumo do conteúdo..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capa da aula</label>
+        <input class="form-input" type="file" name="cover" accept="image/*" style="padding:.35rem">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vídeo</label>
+        <div class="form-tab">
+          <button type="button" class="form-tab-btn active" id="tabUpload" onclick="switchTab('upload')">Upload</button>
+          <button type="button" class="form-tab-btn" id="tabUrl" onclick="switchTab('url')">Link</button>
+        </div>
+        <div class="form-tab-content active" id="tabUploadContent">
+          <input class="form-input" type="file" name="video" accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.ogv" style="padding:.35rem">
+        </div>
+        <div class="form-tab-content" id="tabUrlContent">
+          <input class="form-input" type="url" name="video_url" placeholder="https://youtube.com/... ou https://vimeo.com/...">
+        </div>
+      </div>
+      <input type="hidden" name="video_type" id="videoType" value="upload">
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('lessonModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Criar Aula</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Aula ── -->
+<div class="modal-overlay" id="editLessonModal">
+  <div class="modal-content">
+    <div class="modal-header">Editar Aula</div>
+    <form id="editLessonForm" method="POST" action="" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Título</label>
+        <input class="form-input" type="text" name="title" id="editLessonTitle" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-input form-textarea" name="description" id="editLessonDesc"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nova capa (deixe em branco para manter)</label>
+        <input class="form-input" type="file" name="cover" accept="image/*" style="padding:.35rem">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vídeo</label>
+        <div class="form-tab">
+          <button type="button" class="form-tab-btn active" id="editTabUpload" onclick="switchEditTab('upload')">Upload</button>
+          <button type="button" class="form-tab-btn" id="editTabUrl" onclick="switchEditTab('url')">Link</button>
+        </div>
+        <div class="form-tab-content active" id="editTabUploadContent">
+          <input class="form-input" type="file" name="video" accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.ogv" style="padding:.35rem">
+        </div>
+        <div class="form-tab-content" id="editTabUrlContent">
+          <input class="form-input" type="url" name="video_url" id="editLessonUrl" placeholder="https://...">
+        </div>
+      </div>
+      <input type="hidden" name="video_type" id="editVideoType" value="upload">
+      <div style="display:flex;gap:.5rem;justify-content:flex-end">
+        <button type="button" class="adm-btn adm-btn-outline" onclick="closeModal('editLessonModal')">Cancelar</button>
+        <button type="submit" class="adm-btn adm-btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function openLessonModal() { document.getElementById('lessonModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function switchTab(tab) {
+  document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+  document.getElementById('tabUrl').classList.toggle('active', tab === 'url');
+  document.getElementById('tabUploadContent').classList.toggle('active', tab === 'upload');
+  document.getElementById('tabUrlContent').classList.toggle('active', tab === 'url');
+  document.getElementById('videoType').value = tab;
+}
+
+function switchEditTab(tab) {
+  document.getElementById('editTabUpload').classList.toggle('active', tab === 'upload');
+  document.getElementById('editTabUrl').classList.toggle('active', tab === 'url');
+  document.getElementById('editTabUploadContent').classList.toggle('active', tab === 'upload');
+  document.getElementById('editTabUrlContent').classList.toggle('active', tab === 'url');
+  document.getElementById('editVideoType').value = tab;
+}
+
+function openEditLesson(id, title, desc, videoUrl, vtype) {
+  document.getElementById('editLessonForm').action = '/admin/members/<%= module.id %>/lessons/' + id + '/edit';
+  document.getElementById('editLessonTitle').value = title;
+  document.getElementById('editLessonDesc').value = desc;
+  document.getElementById('editLessonUrl').value = videoUrl;
+  switchEditTab(vtype);
+  document.getElementById('editLessonModal').classList.add('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(function(el) {
+  el.addEventListener('click', function(e){ if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── Drag & drop reorder lessons ──
+(function(){
+  var list = document.getElementById('lessonList');
+  if (!list) return;
+  var dragSrc = null;
+  var cards = list.querySelectorAll('.lesson-card');
+  cards.forEach(function(card){
+    card.addEventListener('dragstart', function(e){
+      dragSrc = card;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', card.dataset.id);
+    });
+    card.addEventListener('dragend', function(){
+      card.classList.remove('dragging');
+      list.querySelectorAll('.lesson-card').forEach(function(c){ c.classList.remove('drag-over'); });
+    });
+    card.addEventListener('dragover', function(e){
+      e.preventDefault();
+      if (card !== dragSrc) card.classList.add('drag-over');
+    });
+    card.addEventListener('dragleave', function(){ card.classList.remove('drag-over'); });
+    card.addEventListener('drop', function(e){
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (card === dragSrc) return;
+      var all = Array.from(list.querySelectorAll('.lesson-card'));
+      var srcIdx = all.indexOf(dragSrc);
+      var tgtIdx = all.indexOf(card);
+      if (srcIdx < tgtIdx) card.after(dragSrc);
+      else card.before(dragSrc);
+      var newOrder = Array.from(list.querySelectorAll('.lesson-card')).map(function(c){ return c.dataset.id; });
+      fetch('/admin/members/<%= module.id %>/lessons/reorder', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ order: newOrder })
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

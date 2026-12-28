@@ -1,0 +1,484 @@
+<%
+const statusMap = {
+  ready:         { cls: 'online',     label: 'Online',        color: '#22c55e' },
+  qr_ready:      { cls: 'waiting',    label: 'Aguardando QR', color: '#f59e0b' },
+  code_ready:    { cls: 'waiting',    label: 'Aguardando código', color: '#f59e0b' },
+  initializing:  { cls: 'connecting', label: 'Conectando…',   color: '#3b82f6' },
+  authenticated: { cls: 'connecting', label: 'Conectando…',   color: '#3b82f6' },
+  disconnected:  { cls: 'offline',    label: 'Desconectado',  color: '#ef4444' },
+  auth_failure:  { cls: 'offline',    label: 'Erro de auth',  color: '#ef4444' },
+};
+const st        = statusMap[waStatus.status] || statusMap.disconnected;
+const isPhone   = waStatus.authMethod === 'phone';
+const connected = waStatus.status === 'ready';
+const offline   = waStatus.status === 'disconnected' || waStatus.status === 'auth_failure';
+
+function timeAgo(isoStr) {
+  if (!isoStr) return null;
+  const diff = Math.floor((Date.now() - new Date(isoStr + 'Z').getTime()) / 1000);
+  if (diff < 60)  return 'agora';
+  if (diff < 3600) return `há ${Math.floor(diff/60)} min`;
+  if (diff < 86400) return `há ${Math.floor(diff/3600)}h`;
+  return `há ${Math.floor(diff/86400)} dias`;
+}
+
+const lastSentLabel = lastSentAt
+  ? new Date(lastSentAt + 'Z').toLocaleTimeString('pt-BR', {timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})
+  : '--:--';
+
+const body = `
+${success ? `<div class="alert alert-success d-flex align-items-center gap-2 mb-3 rounded-3"><i class="bi bi-check-circle-fill"></i>${success}</div>` : ''}
+${error   ? `<div class="alert alert-danger  d-flex align-items-center gap-2 mb-3 rounded-3"><i class="bi bi-exclamation-circle-fill"></i>${error}</div>` : ''}
+
+${connected ? `
+<div class="wa-banner-ok mb-4">
+  <span class="wa-banner-dot"></span>
+  <span><strong>Sistema Operando Normalmente</strong> — Todas as automações estão funcionando.</span>
+</div>` : ''}
+
+<!-- Page header -->
+<div class="wa-page-header mb-4">
+  <div>
+    <h4 class="wa-page-title mb-1">${connected ? 'WhatsApp Conectado' : offline ? 'WhatsApp Desconectado' : 'WhatsApp'}</h4>
+    <p class="wa-page-sub mb-0">${connected ? 'Sua automação está online e funcionando normalmente.' : offline ? 'Conecte seu WhatsApp para ativar as automações.' : 'Aguarde enquanto conectamos…'}</p>
+  </div>
+</div>
+
+${connected ? `
+<!-- ─── CONNECTED LAYOUT ────────────────────────────────────── -->
+
+<!-- Main status card -->
+<div class="wa-status-card mb-4">
+  <div class="wa-status-card-left">
+    <div class="wa-status-icon-wrap">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" width="36" height="36">
+    </div>
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="wa-online-badge"><i class="bi bi-circle-fill" style="color:#22c55e;font-size:.6rem;vertical-align:middle;margin-right:.25rem"></i>Online</span>
+        <span class="wa-session-pill">Sessão Ativa</span>
+      </div>
+      ${waStatus.phoneNumber ? `<div class="wa-info-line"><i class="bi bi-phone-fill"></i> +${waStatus.phoneNumber}</div>` : ''}
+      ${waStatus.userName    ? `<div class="wa-info-line"><i class="bi bi-person-fill"></i> ${waStatus.userName}</div>` : ''}
+      <div class="wa-info-line text-success"><i class="bi bi-arrow-repeat"></i> Última sincronização: agora</div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-sm-4">
+    <div class="wa-stat-card">
+      <div class="wa-stat-icon"><i class="bi bi-send-fill" style="font-size:1.25rem;color:#FF2D88"></i></div>
+      <div class="wa-stat-val">${todaySent || 0}</div>
+      <div class="wa-stat-lbl">Enviadas hoje</div>
+    </div>
+  </div>
+  <div class="col-6 col-sm-4">
+    <div class="wa-stat-card">
+      <div class="wa-stat-icon"><i class="bi bi-people-fill" style="font-size:1.25rem;color:#FF2D88"></i></div>
+      <div class="wa-stat-val">${totalGroups || 0}</div>
+      <div class="wa-stat-lbl">Grupos ativos</div>
+    </div>
+  </div>
+  <div class="col-6 col-sm-4">
+    <div class="wa-stat-card">
+      <div class="wa-stat-icon"><i class="bi bi-clock-fill" style="font-size:1.25rem;color:#FF2D88"></i></div>
+      <div class="wa-stat-val">${lastSentLabel}</div>
+      <div class="wa-stat-lbl">Último envio</div>
+    </div>
+  </div>
+</div>
+
+<!-- Primary CTA -->
+<form method="POST" action="/whatsapp/send-now" class="mb-3">
+  <button type="submit" class="wa-cta-btn">
+    <i class="bi bi-send-fill me-2"></i>Enviar Mensagens Agora
+  </button>
+</form>
+
+<!-- Secondary actions -->
+<div class="d-flex gap-2 mb-4">
+  <form method="POST" action="/whatsapp/restart" class="flex-fill">
+    <button type="submit" class="wa-sec-btn w-100">
+      <i class="bi bi-arrow-clockwise me-2"></i>Reiniciar Sessão
+    </button>
+  </form>
+  <form method="POST" action="/whatsapp/disconnect" class="flex-fill">
+    <button type="submit" class="wa-sec-btn wa-sec-btn--danger w-100" onclick="return confirm('Desconectar o WhatsApp?')">
+      <i class="bi bi-x-circle me-2"></i>Desconectar
+    </button>
+  </form>
+</div>
+
+<!-- How to connect accordion (closed by default) -->
+<div class="accordion wa-accordion mb-4" id="howToConnect">
+  <div class="accordion-item wa-acc-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed wa-acc-btn" type="button" data-bs-toggle="collapse" data-bs-target="#howBody">
+        <i class="bi bi-book me-2"></i>Como conectar o WhatsApp
+      </button>
+    </h2>
+    <div id="howBody" class="accordion-collapse collapse" data-bs-parent="#howToConnect">
+      <div class="accordion-body wa-acc-body">
+        <p class="wa-acc-label"><i class="bi bi-qr-code me-1"></i> Pelo QR Code</p>
+        <ol class="wa-acc-list">
+          <li>Escolha <strong>QR Code</strong> e clique em <strong>Gerar QR Code</strong></li>
+          <li>No celular: <strong>WhatsApp → Aparelhos conectados → Conectar um aparelho</strong></li>
+          <li>Escaneie o QR Code exibido</li>
+        </ol>
+        <p class="wa-acc-label mt-3"><i class="bi bi-telephone me-1"></i> Pelo número de telefone</p>
+        <ol class="wa-acc-list">
+          <li>Escolha <strong>Número de telefone</strong> e informe seu número</li>
+          <li>Clique em <strong>Gerar Código</strong> e aguarde o código de 8 dígitos</li>
+          <li>No celular: <strong>WhatsApp → Aparelhos conectados → Conectar com número</strong></li>
+          <li>Digite o código exibido</li>
+        </ol>
+        <div class="wa-acc-tip"><i class="bi bi-info-circle me-1"></i> A sessão é salva. Após o primeiro login, não é necessário repetir.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity feed -->
+<div class="wa-activity-card">
+  <div class="wa-activity-header">
+    <i class="bi bi-activity me-2"></i>Atividade da Sessão
+  </div>
+  <div class="wa-activity-body">
+    <div class="wa-event">
+      <span class="wa-event-dot ok"></span>
+      <div class="wa-event-text">
+        <span>WhatsApp conectado</span>
+        <span class="wa-event-time">agora</span>
+      </div>
+    </div>
+    ${(recentLogs || []).map(l => `
+    <div class="wa-event">
+      <span class="wa-event-dot ${l.status === 'success' ? 'ok' : 'err'}"></span>
+      <div class="wa-event-text">
+        <span>${l.status === 'success' ? `Mensagem enviada para <strong>${l.group_name || 'grupo'}</strong>` : `Falha ao enviar para <strong>${l.group_name || 'grupo'}</strong>`}</span>
+        <span class="wa-event-time">${timeAgo(l.sent_at) || ''}</span>
+      </div>
+    </div>`).join('')}
+    ${(!recentLogs || recentLogs.length === 0) ? `<div class="wa-event-empty">Nenhuma atividade recente ainda.</div>` : ''}
+  </div>
+</div>
+
+` : `
+<!-- ─── DISCONNECTED / QR LAYOUT ───────────────────────────── -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="wa-connect-card mb-4">
+      <div class="wa-connect-header">
+        <i class="bi bi-wifi-off me-2"></i>Conectar WhatsApp
+      </div>
+      <div class="wa-connect-body">
+
+        ${offline ? `
+        <div class="mb-4">
+          <div class="wa-method-label mb-2">Escolha como conectar</div>
+          <div class="btn-group w-100" role="group">
+            <input type="radio" class="btn-check" name="authMethodToggle" id="methodQr" autocomplete="off" checked onchange="toggleMethod('qr')">
+            <label class="btn btn-outline-primary" for="methodQr"><i class="bi bi-qr-code me-1"></i>QR Code</label>
+            <input type="radio" class="btn-check" name="authMethodToggle" id="methodPhone" autocomplete="off" onchange="toggleMethod('phone')" ${waStatus.pairingSupported ? '' : 'disabled'}>
+            <label class="btn btn-outline-primary" for="methodPhone"><i class="bi bi-telephone me-1"></i>Número</label>
+          </div>
+          ${waStatus.pairingSupported ? '' : '<p class="wa-method-warn">Pairing Code indisponível nesta versão.</p>'}
+        </div>
+
+        <form method="POST" action="/whatsapp/initialize" id="qrForm" class="mb-2">
+          <input type="hidden" name="method" value="qr">
+          <button type="submit" class="wa-cta-btn"><i class="bi bi-qr-code-scan me-2"></i>Gerar QR Code</button>
+        </form>
+
+        <form method="POST" action="/whatsapp/initialize" id="phoneForm" style="display:none" class="mb-2">
+          <input type="hidden" name="method" value="phone">
+          <div class="mb-3">
+            <label class="form-label wa-method-label">Número (formato internacional)</label>
+            <div class="input-group">
+              <span class="input-group-text">+</span>
+              <input type="tel" name="phone_number" class="form-control" placeholder="5511999999999" pattern="[0-9]{8,15}" required>
+            </div>
+            <div class="form-text" style="font-size:.72rem;color:#888">Ex: 55 11 99999-9999 → 5511999999999</div>
+          </div>
+          <button type="submit" class="wa-cta-btn"><i class="bi bi-key me-2"></i>Gerar Código</button>
+        </form>` : `
+        <div class="text-center py-3">
+          <div class="spinner-border" style="color:var(--primary)" role="status"></div>
+          <p class="mt-3 mb-3" style="color:#666;font-size:.9rem">${st.label} — aguarde…</p>
+        </div>
+        <div class="d-flex gap-2">
+          <form method="POST" action="/whatsapp/restart" class="flex-fill">
+            <button type="submit" class="wa-sec-btn w-100"><i class="bi bi-arrow-clockwise me-1"></i>Reiniciar</button>
+          </form>
+          <form method="POST" action="/whatsapp/disconnect" class="flex-fill" data-confirm="Cancelar a conexão em andamento?">
+            <button type="submit" class="wa-sec-btn wa-sec-btn--danger w-100"><i class="bi bi-x-circle me-1"></i>Cancelar</button>
+          </form>
+        </div>
+`}
+
+      </div>
+    </div>
+
+    <!-- How to connect accordion -->
+    <div class="accordion wa-accordion" id="howToConnect">
+      <div class="accordion-item wa-acc-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed wa-acc-btn" type="button" data-bs-toggle="collapse" data-bs-target="#howBody">
+            <i class="bi bi-book me-2"></i>Como conectar o WhatsApp
+          </button>
+        </h2>
+        <div id="howBody" class="accordion-collapse collapse" data-bs-parent="#howToConnect">
+          <div class="accordion-body wa-acc-body">
+            <p class="wa-acc-label"><i class="bi bi-qr-code me-1"></i> Pelo QR Code</p>
+            <ol class="wa-acc-list">
+              <li>Escolha <strong>QR Code</strong> e clique em <strong>Gerar QR Code</strong></li>
+              <li>No celular: <strong>WhatsApp → Aparelhos conectados → Conectar um aparelho</strong></li>
+              <li>Escaneie o QR Code exibido ao lado</li>
+            </ol>
+            <p class="wa-acc-label mt-3"><i class="bi bi-telephone me-1"></i> Pelo número</p>
+            <ol class="wa-acc-list">
+              <li>Escolha <strong>Número de telefone</strong> e informe seu número</li>
+              <li>Clique em <strong>Gerar Código</strong> e aguarde</li>
+              <li>No celular: <strong>WhatsApp → Aparelhos conectados → Conectar com número</strong></li>
+              <li>Digite o código exibido</li>
+            </ol>
+            <div class="wa-acc-tip"><i class="bi bi-info-circle me-1"></i> A sessão é salva. Após o primeiro login, não precisa repetir.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="wa-connect-card">
+      <div class="wa-connect-header">
+        ${isPhone ? '<i class="bi bi-key me-2"></i>Pairing Code' : '<i class="bi bi-qr-code me-2"></i>QR Code'}
+      </div>
+      <div class="wa-connect-body text-center" id="qr-container">
+        ${waStatus.status === 'code_ready' && waStatus.pairingCode ? `
+        <p style="color:#666;font-size:.85rem;margin-bottom:1rem">
+          <i class="bi bi-phone me-1"></i>Digite este código no WhatsApp${waStatus.pairingPhone ? ` (+${waStatus.pairingPhone})` : ''}
+        </p>
+        <div class="wa-pairing-box">
+          <div class="wa-pairing-code">${String(waStatus.pairingCode).replace(/(.{4})(.{4})/, '$1-$2')}</div>
+        </div>
+        <p style="color:#aaa;font-size:.76rem;margin-top:.75rem">O código expira em alguns minutos. Aguardando validação…</p>
+        ` :
+        waStatus.status === 'qr_ready' && waStatus.qrCodeDataUrl ? `
+        <p style="color:#666;font-size:.85rem;margin-bottom:1rem">
+          <i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular
+        </p>
+        <div class="wa-qr-wrap mx-auto mb-3">
+          <img src="${waStatus.qrCodeDataUrl}" alt="QR Code" class="wa-qr-img">
+        </div>
+        <p style="color:#aaa;font-size:.78rem">QR Code expira em 60 segundos. Aguardando leitura…</p>
+        ` :
+        waStatus.status === 'initializing' || waStatus.status === 'authenticated' ? `
+        <div style="padding:3rem 0">
+          <div class="spinner-border mb-3" style="color:var(--primary)"></div>
+          <p style="color:#666;font-size:.9rem">${isPhone ? 'Gerando código de pareamento…' : 'Gerando QR Code…'} Aguarde.</p>
+        </div>
+        ` : `
+        <div style="padding:3.5rem 0">
+          <div style="font-size:3.5rem;margin-bottom:1rem;opacity:.4">📱</div>
+          <p style="color:#aaa;font-size:.88rem">Escolha um método ao lado e gere o QR Code para conectar.</p>
+        </div>`}
+      </div>
+    </div>
+  </div>
+</div>
+`}
+
+<script>
+function toggleMethod(m) {
+  var qr = document.getElementById('qrForm');
+  var ph = document.getElementById('phoneForm');
+  if (!qr || !ph) return;
+  qr.style.display = m === 'phone' ? 'none' : 'block';
+  ph.style.display = m === 'phone' ? 'block' : 'none';
+}
+
+// SSE — reage apenas a MUDANÇAS de status, nunca ao status inicial da página.
+// Isso evita o loop de reload quando o status já é 'disconnected' no carregamento.
+(function() {
+  // pageStatus = o que o servidor renderizou nesta carga de página
+  var pageStatus = '${waStatus.status}';
+  var pageReconnecting = ${waStatus.reconnecting ? 'true' : 'false'};
+  var reloadScheduled = false;
+  var reconnectBanner = null;
+
+  function scheduleReload(ms) {
+    if (reloadScheduled) return;
+    reloadScheduled = true;
+    setTimeout(function() { location.reload(); }, ms);
+  }
+
+  function showReconnectBanner() {
+    if (reconnectBanner) return;
+    reconnectBanner = document.createElement('div');
+    reconnectBanner.style.cssText =
+      'position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(245,158,11,.95);' +
+      'color:#1a1a1a;text-align:center;padding:.5rem 1rem;font-size:.85rem;font-weight:600;' +
+      'display:flex;align-items:center;justify-content:center;gap:.5rem;';
+    reconnectBanner.innerHTML =
+      '<div class="spinner-border spinner-border-sm" style="color:#1a1a1a"></div>' +
+      '<span>Reconectando WhatsApp… aguarde.</span>';
+    document.body.prepend(reconnectBanner);
+  }
+
+  function hideReconnectBanner() {
+    if (reconnectBanner) { reconnectBanner.remove(); reconnectBanner = null; }
+  }
+
+  // Se o servidor já indicou reconexão em andamento, mostra banner imediatamente
+  if (pageReconnecting && pageStatus === 'disconnected') showReconnectBanner();
+
+  var es = new EventSource('/api/whatsapp/events');
+
+  es.onmessage = function(e) {
+    try {
+      var msg = JSON.parse(e.data);
+
+      // ── Banner de reconexão automática ──────────────────────────────────
+      if (msg.type === 'reconnecting') {
+        showReconnectBanner();
+        return;
+      }
+
+      // ── QR Code chegou — atualiza DOM sem reload ─────────────────────────
+      if (msg.type === 'qr' && msg.dataUrl) {
+        hideReconnectBanner();
+        var qrCol = document.getElementById('qr-container');
+        if (qrCol) {
+          qrCol.innerHTML =
+            '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
+            '<i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular</p>' +
+            '<div class="wa-qr-wrap mx-auto mb-3">' +
+            '<img src="' + msg.dataUrl + '" alt="QR Code" class="wa-qr-img"></div>' +
+            '<p style="color:#aaa;font-size:.78rem">QR Code expira em 60s. Aguardando leitura…</p>';
+        }
+        // Fallback reload se não escanear em 65s
+        scheduleReload(65000);
+        return;
+      }
+
+      // ── Pairing code — atualiza DOM sem reload ───────────────────────────
+      if (msg.type === 'code' && msg.code) {
+        hideReconnectBanner();
+        var codeCol = document.getElementById('qr-container');
+        if (codeCol) {
+          var fmt = msg.code.replace(/(.{4})(.{4})/, '$1-$2');
+          codeCol.innerHTML =
+            '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
+            '<i class="bi bi-phone me-1"></i>Digite este código no WhatsApp</p>' +
+            '<div class="wa-pairing-box"><div class="wa-pairing-code">' + fmt + '</div></div>' +
+            '<p style="color:#aaa;font-size:.76rem;margin-top:.75rem">O código expira em alguns minutos.</p>';
+        }
+        scheduleReload(120000);
+        return;
+      }
+
+      // ── Mudanças de status ───────────────────────────────────────────────
+      if (msg.type === 'status') {
+        var s = msg.status;
+
+        // Conectado! Só recarrega se a página ainda não mostrava 'ready'
+        if (s === 'ready' && pageStatus !== 'ready') {
+          es.close();
+          hideReconnectBanner();
+          scheduleReload(500);
+          return;
+        }
+
+        // Autenticando — mostra progresso no painel de QR
+        if (s === 'authenticated') {
+          hideReconnectBanner();
+          var cb = document.getElementById('qr-container');
+          if (cb) {
+            cb.innerHTML =
+              '<div style="padding:3rem 0">' +
+              '<div class="spinner-border mb-3" style="color:var(--primary)"></div>' +
+              '<p style="color:#22c55e;font-size:.9rem;font-weight:600">Autenticado! Finalizando conexão…</p>' +
+              '</div>';
+          }
+          // Segurança: se o evento 'ready' não vier em 15s, recarrega
+          scheduleReload(15000);
+          return;
+        }
+
+        // WA desconectou enquanto a página mostrava 'connected' → reage
+        if (pageStatus === 'ready') {
+          if (msg.reconnecting || s === 'initializing') {
+            showReconnectBanner();
+          } else if (s === 'disconnected' || s === 'auth_failure') {
+            es.close();
+            hideReconnectBanner();
+            scheduleReload(1500);
+          }
+          return;
+        }
+
+        // Para qualquer outra transição enquanto a página já mostra um estado
+        // de desconexão/inicialização: NÃO recarrega — evita loop.
+        // Exceção: auth_failure final (sem reconexão automática)
+        if (s === 'auth_failure' && !msg.reconnecting) {
+          es.close();
+          scheduleReload(2000);
+          return;
+        }
+
+        // initializing a partir de disconnected (reconexão automática em andamento)
+        if (s === 'initializing') {
+          hideReconnectBanner();
+          return;
+        }
+      }
+    } catch(e2) { /* ignorar erros de parse */ }
+  };
+
+  // Polling de fallback leve para garantir exibição imediata do QR Code em até 2-4s
+  if (pageStatus === 'initializing' || pageStatus === 'disconnected' || pageStatus === 'qr_ready') {
+    var pollCount = 0;
+    var pollInterval = setInterval(function() {
+      pollCount++;
+      if (pollCount > 6) { clearInterval(pollInterval); return; }
+      fetch('/api/whatsapp/status')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data && data.status === 'qr_ready' && data.qrCodeDataUrl) {
+            var imgEl = document.querySelector('.wa-qr-img');
+            if (!imgEl) {
+              clearInterval(pollInterval);
+              hideReconnectBanner();
+              var qrCol = document.getElementById('qr-container');
+              if (qrCol) {
+                qrCol.innerHTML =
+                  '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
+                  '<i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular</p>' +
+                  '<div class="wa-qr-wrap mx-auto mb-3">' +
+                  '<img src="' + data.qrCodeDataUrl + '" alt="QR Code" class="wa-qr-img"></div>' +
+                  '<p style="color:#aaa;font-size:.78rem">QR Code expira em 60s. Aguardando leitura…</p>';
+              }
+            }
+          }
+        })
+        .catch(function() {});
+    }, 2000);
+  }
+
+  es.onerror = function() {
+    // SSE fechou por erro de rede — só recarrega se estávamos em estado transitório
+    setTimeout(function() {
+      if (es.readyState !== EventSource.CLOSED) return;
+      var transitional = pageStatus === 'initializing' || pageStatus === 'qr_ready' ||
+                         pageStatus === 'authenticated' || pageStatus === 'code_ready';
+      if (transitional) scheduleReload(5000);
+    }, 3000);
+  };
+})();
+</script>
+`;
+%>
+<%- include('layout', { title, body }) %>

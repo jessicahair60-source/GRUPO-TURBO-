@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grupo Turbo — Automação WhatsApp para Negócios</title>
+  <meta name="description" content="Envie mensagens em massa para seus grupos do WhatsApp com 1 clique. Agendamento, relatórios e muito mais.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --pk:#FF2D88;
+      --pk2:#C00067;
+      --dark:#130B07;
+      --card:rgba(215,175,145,0.08);
+      --bdr:rgba(215,175,145,0.18);
+      --muted:rgba(255,255,255,.5);
+    }
+    html{scroll-behavior:smooth}
+    body{font-family:'Poppins',sans-serif;background:var(--dark);color:#fff;overflow-x:hidden;line-height:1.6}
+    a{text-decoration:none;color:inherit}
+
+    /* ── NAV ── */
+    nav.gt-nav{
+      position:fixed;top:0;left:0;right:0;z-index:100;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:.7rem 2.5rem;
+      background:rgba(25,16,10,0.92);
+      backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--bdr);
+      gap:1rem;
+    }
+    .nav-brand{display:flex;align-items:center;gap:.4rem;font-weight:800;font-size:1.05rem;white-space:nowrap;flex-shrink:0}
+    .nav-brand i{color:var(--pk)}
+    .nav-brand span{color:var(--pk)}
+    .nav-links{display:flex;gap:1.6rem;align-items:center;flex:1;justify-content:center}
+    .nav-links a{font-size:.78rem;font-weight:500;color:rgba(255,255,255,.62);transition:color .18s}
+    .nav-links a:hover{color:#fff}
+    .nav-ctas{display:flex;gap:.6rem;align-items:center;flex-shrink:0}
+    .btn-ghost{font-family:inherit;font-size:.8rem;font-weight:600;color:rgba(255,255,255,.7);background:transparent;border:1px solid var(--bdr);border-radius:9px;cursor:pointer;padding:.38rem .9rem;transition:border-color .18s,color .18s}
+    .btn-ghost:hover{color:#fff;border-color:rgba(255,255,255,.2)}
+    .btn-pk{font-family:inherit;font-size:.8rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pk),var(--pk2));border:none;border-radius:9px;padding:.42rem 1.1rem;cursor:pointer;transition:opacity .18s}
+    .btn-pk:hover{opacity:.88}
+
+    /* ── HERO ── */
+    .hero-outer{position:relative;overflow:hidden;min-height:100svh;display:flex;align-items:center}
+    /* right-side pink glow */
+    .hero-outer::before{
+      content:'';
+      position:absolute;right:-5%;top:5%;
+      width:60vw;height:100vh;
+      background:radial-gradient(ellipse 65% 75% at 65% 45%,rgba(255,26,140,.22) 0%,rgba(233,30,140,.10) 35%,transparent 70%);
+      pointer-events:none;z-index:0;
+    }
+    /* subtle bottom glow */
+    .hero-outer::after{
+      content:'';
+      position:absolute;bottom:-10%;right:15%;
+      width:40vw;height:40vw;
+      background:radial-gradient(circle,rgba(255,26,140,.18) 0%,transparent 65%);
+      pointer-events:none;z-index:0;
+    }
+    .hero{
+      position:relative;z-index:1;
+      display:grid;grid-template-columns:1fr 1fr;
+      align-items:center;gap:3rem;
+      padding:6.5rem 5% 4rem;
+      max-width:1200px;margin:0 auto;width:100%;
+    }
+    .hero-left{}
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:.4rem;
+      background:transparent;border:1px solid rgba(255,26,140,.45);
+      border-radius:40px;padding:.3rem 1rem;
+      font-size:.64rem;font-weight:700;color:rgba(255,255,255,.7);
+      margin-bottom:1.5rem;letter-spacing:.08em;text-transform:uppercase;
+    }
+    .hero-badge i{color:var(--pk)}
+    .hero h1{font-size:clamp(2rem,4.2vw,3rem);font-weight:900;line-height:1.1;margin-bottom:1rem;letter-spacing:-.02em}
+    .hero h1 .pk{color:var(--pk)}
+    .hero-sub{font-size:.88rem;color:var(--muted);margin-bottom:1.6rem;line-height:1.68;max-width:400px}
+    .hero-trust{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-bottom:1.8rem}
+    .trust-item{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:rgba(255,255,255,.62)}
+    .trust-item i{color:var(--pk);font-size:.8rem}
+    .btn-hero{
+      font-family:inherit;font-size:1.05rem;font-weight:800;
+      color:#fff;background:linear-gradient(135deg,var(--pk),var(--pk2));
+      border:none;border-radius:14px;padding:1.1rem 2.6rem;
+      cursor:pointer;box-shadow:0 8px 40px rgba(255,26,140,.55);
+      display:inline-flex;align-items:center;gap:.6rem;
+      position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s;
+      animation:heroPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes heroPulse{0%,100%{box-shadow:0 8px 40px rgba(255,26,140,.55)}50%{box-shadow:0 12px 56px rgba(255,26,140,.85)}}
+    .btn-hero::after{content:'';position:absolute;top:0;left:-100%;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);animation:shimmer 2.6s ease-in-out infinite}
+    @keyframes shimmer{0%{left:-100%}100%{left:220%}}
+    .btn-hero:hover{transform:translateY(-3px);box-shadow:0 16px 56px rgba(255,26,140,.7)}
+    .btn-hero-sub{font-size:.72rem;color:rgba(255,255,255,.55);margin-top:.55rem;display:flex;align-items:center;gap:.35rem}
+    .btn-hero-sub i{color:var(--pk)}
+    .hero-guarantee{margin-top:.9rem;font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem}
+    .hero-guarantee i{color:var(--pk)}
+
+    /* ── PHONE MOCKUP ── */
+    .hero-right{display:flex;justify-content:center;align-items:center}
+    .iphone-wrap{
+      position:relative;
+      width:300px;
+      background:#111118;
+      border-radius:48px;
+      border:8px solid #2a2a35;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.06),
+        0 32px 80px rgba(0,0,0,.75),
+        0 0 80px rgba(255,26,140,.15);
+      overflow:hidden;
+    }
+    /* notch */
+    .iphone-notch{
+      position:relative;
+      background:#111118;
+      height:36px;display:flex;align-items:center;justify-content:center;
+    }
+    .iphone-notch::before{
+      content:'';
+      position:absolute;left:50%;transform:translateX(-50%);
+      width:100px;height:26px;background:#000;border-radius:0 0 16px 16px;
+    }
+    .iphone-status{
+      position:absolute;top:0;left:0;right:0;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 1rem;height:36px;z-index:1;font-size:.6rem;font-weight:700;color:#fff;
+    }
+    .iphone-status .time{margin-left:0}
+    .iphone-status .icons{display:flex;gap:.3rem;font-size:.65rem}
+    /* app body */
+    .app-body{background:#0f0f18;padding:0}
+    /* app header */
+    .app-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:.65rem 1rem;
+      background:#111118;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .app-header .app-logo{display:flex;align-items:center;gap:.3rem;font-size:.78rem;font-weight:800}
+    .app-header .app-logo i{color:var(--pk);font-size:.8rem}
+    .app-header .app-logo span{color:var(--pk)}
+    .app-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk2));overflow:hidden}
+    .app-avatar img{width:100%;height:100%;object-fit:cover}
+    /* whatsapp connected card */
+    .wa-connected{
+      margin:.7rem .75rem .5rem;
+      background:#1a1a26;border-radius:12px;
+      padding:.6rem .8rem;
+      display:flex;align-items:center;gap:.6rem;
+      border:1px solid rgba(255,255,255,.06);
+    }
+    .wa-connected .wa-icon{width:32px;height:32px;border-radius:50%;background:rgba(37,211,102,.15);display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#25D366;flex-shrink:0}
+    .wa-connected .wa-info .wt{font-size:.72rem;font-weight:700;color:#25D366}
+    .wa-connected .wa-info .ws{font-size:.6rem;color:var(--muted)}
+    .wa-online{font-size:.56rem;font-weight:700;color:#25D366;background:rgba(37,211,102,.15);border-radius:20px;padding:.15rem .5rem;margin-left:auto;white-space:nowrap}
+    /* resumo */
+    .app-section-title{font-size:.66rem;font-weight:700;color:rgba(255,255,255,.8);padding:.5rem .75rem .3rem;letter-spacing:.02em}
+    .stats-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;padding:0 .75rem .6rem}
+    .stat-mini-card{background:#1a1a26;border-radius:10px;padding:.55rem .4rem;text-align:center}
+    .smc-icon{font-size:.8rem;color:var(--pk);margin-bottom:.15rem}
+    .smc-num{font-size:1.05rem;font-weight:800;line-height:1}
+    .smc-label{font-size:.52rem;color:var(--muted);margin-top:.1rem;line-height:1.3}
+    /* activity */
+    .activity-list{padding:0 .75rem .5rem}
+    .act-item{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+    .act-item:last-child{border-bottom:none}
+    .act-check{width:18px;height:18px;border-radius:50%;background:rgba(37,211,102,.15);display:flex;align-items:center;justify-content:center;font-size:.55rem;color:#25D366;flex-shrink:0}
+    .act-text{font-size:.6rem;color:rgba(255,255,255,.7);flex:1}
+    .act-time{font-size:.52rem;color:var(--muted);white-space:nowrap}
+    /* send button */
+    .app-send-btn{
+      margin:.5rem .75rem .7rem;
+      background:linear-gradient(135deg,var(--pk),var(--pk2));
+      border-radius:10px;padding:.55rem;
+      display:flex;align-items:center;justify-content:center;gap:.4rem;
+      font-size:.72rem;font-weight:700;color:#fff;
+    }
+    /* bottom nav */
+    .app-bottom-nav{
+      display:flex;justify-content:space-around;
+      background:#111118;border-top:1px solid rgba(255,255,255,.06);
+      padding:.45rem .5rem .35rem;
+    }
+    .bn-item{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:.52rem;color:var(--muted)}
+    .bn-item.active{color:var(--pk)}
+    .bn-item i{font-size:.9rem}
+
+    /* ── STATS ── */
+    .stats-section{background:rgba(255,255,255,.02);border-top:1px solid var(--bdr);border-bottom:1px solid var(--bdr)}
+    .stats-inner{max-width:900px;margin:0 auto;padding:2.5rem 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+    .stat-card{text-align:center;padding:1.25rem .75rem}
+    .stat-icon{font-size:1.4rem;color:var(--pk);margin-bottom:.5rem}
+    .stat-num{font-size:1.8rem;font-weight:900;color:var(--pk);line-height:1}
+    .stat-label{font-size:.67rem;color:var(--muted);margin-top:.3rem;line-height:1.4}
+
+    /* ── SECTION UTILS ── */
+    .section-wrap{max-width:960px;margin:0 auto}
+    .section-tag{display:inline-block;font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pk);margin-bottom:.5rem}
+    .section-title{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800;line-height:1.2}
+
+    /* ── FEATURES ── */
+    .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-top:2.5rem}
+    .feat-card{background:rgba(255,255,255,.03);border:1px solid var(--bdr);border-radius:14px;padding:1.3rem;transition:border-color .2s,transform .2s}
+    .feat-card:hover{border-color:rgba(255,26,140,.3);transform:translateY(-3px)}
+    .feat-icon{font-size:1.3rem;color:var(--pk);margin-bottom:.6rem}
+    .feat-title{font-size:.83rem;font-weight:700;margin-bottom:.3rem}
+    .feat-desc{font-size:.74rem;color:var(--muted);line-height:1.55}
+
+    /* ── HOW IT WORKS ── */
+    .steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2.5rem;position:relative}
+    .steps-grid::before{content:'';position:absolute;top:27px;left:12.5%;right:12.5%;height:2px;background:linear-gradient(90deg,var(--pk),rgba(255,26,140,.15));z-index:0}
+    .step-card{text-align:center;position:relative;z-index:1}
+    .step-num{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk2));display:flex;align-items:center;justify-content:center;font-size:1.15rem;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(255,26,140,.4)}
+    .step-title{font-size:.81rem;font-weight:700;margin-bottom:.3rem}
+    .step-desc{font-size:.71rem;color:var(--muted);line-height:1.5}
+
+    /* ── PRICING ── */
+    .pricing-section{background:rgba(255,255,255,.012)}
+    .pricing-inner{max-width:820px;margin:0 auto;padding:5rem 1.5rem;text-align:center}
+    .pricing-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:2rem;align-items:start;margin-top:2.5rem}
+    .pricing-list-col{display:flex;flex-direction:column;gap:.7rem;padding-top:.5rem}
+    .pricing-list-col li{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:rgba(255,255,255,.78)}
+    .pricing-list-col li i{color:var(--pk);font-size:.78rem;flex-shrink:0}
+    .pricing-center{background:rgba(255,255,255,.04);border:1px solid rgba(255,26,140,.28);border-radius:20px;padding:2rem 1.75rem;box-shadow:0 0 48px rgba(255,26,140,.1),0 24px 60px rgba(0,0,0,.4);min-width:220px}
+    .pricing-plan-tag{font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pk);margin-bottom:.5rem}
+    .pricing-price{font-size:3.2rem;font-weight:900;color:var(--pk);line-height:1}
+    .pricing-price sup{font-size:1.05rem;vertical-align:super}
+    .pricing-price .period{font-size:1rem;font-weight:600;color:rgba(255,255,255,.55)}
+    .pricing-desc{font-size:.75rem;color:var(--muted);margin:.5rem 0 1.25rem}
+    .btn-pricing{display:flex;width:100%;font-family:inherit;font-size:.93rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pk),var(--pk2));border:none;border-radius:12px;padding:.85rem;cursor:pointer;box-shadow:0 8px 24px rgba(255,26,140,.35);align-items:center;justify-content:center;gap:.4rem;position:relative;overflow:hidden;transition:opacity .18s,transform .18s}
+    .btn-pricing::after{content:'';position:absolute;top:0;left:-100%;width:55%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);animation:shimmer 2.6s ease-in-out infinite}
+    .btn-pricing:hover{opacity:.9;transform:translateY(-2px)}
+    .pricing-sub{font-size:.67rem;color:var(--muted);margin-top:.75rem;display:flex;align-items:center;justify-content:center;gap:.3rem}
+    .pricing-sub i{color:var(--pk)}
+
+    /* ── GUARANTEE ── */
+    .guarantee-bar{background:linear-gradient(135deg,rgba(255,26,140,.1),rgba(233,24,122,.05));border:1px solid rgba(255,26,140,.18);border-radius:16px;margin:0 auto;max-width:900px;padding:1.5rem 2rem;display:flex;align-items:center;gap:1.5rem}
+    .guarantee-icon{width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,26,140,.4);display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--pk);flex-shrink:0}
+    .guarantee-text .gt{font-size:.9rem;font-weight:700;margin-bottom:.2rem}
+    .guarantee-text .gs{font-size:.74rem;color:var(--muted)}
+    .guarantee-link{margin-left:auto;font-size:.78rem;font-weight:700;color:var(--pk);white-space:nowrap}
+    .guarantee-link:hover{text-decoration:underline}
+
+    /* ── FOOTER ── */
+    .footer-outer{border-top:1px solid var(--bdr);padding:2rem 1.5rem}
+    footer{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem}
+    .footer-brand{display:flex;align-items:center;gap:.4rem;font-weight:800;font-size:.95rem}
+    .footer-brand i{color:var(--pk)}
+    .footer-brand span{color:var(--pk)}
+    .footer-links{display:flex;gap:1.2rem}
+    .footer-links a{font-size:.75rem;color:var(--muted);transition:color .18s}
+    .footer-links a:hover{color:var(--pk)}
+    .footer-copy{font-size:.67rem;color:var(--muted);width:100%;text-align:center;margin-top:.2rem}
+
+    /* ── WHATSAPP FLOAT ── */
+    <% if (ownerWhatsapp) { %>
+    .wa-float{position:fixed;bottom:1.5rem;right:1.5rem;z-index:200;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#25D366,#128C7E);display:flex;align-items:center;justify-content:center;font-size:1.7rem;color:#fff;box-shadow:0 6px 24px rgba(37,211,102,.4);animation:pulse-wa 2.4s ease-in-out infinite}
+    @keyframes pulse-wa{0%,100%{box-shadow:0 6px 24px rgba(37,211,102,.4)}50%{box-shadow:0 6px 32px rgba(37,211,102,.7)}}
+    <% } %>
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:900px){
+      nav.gt-nav{padding:.7rem 1.25rem}
+      .nav-links{display:none}
+      .hero{grid-template-columns:1fr;padding:5rem 1.25rem 3rem;gap:2.5rem}
+      .hero-sub{max-width:100%}
+      .hero-right{order:-1}
+      .iphone-wrap{width:260px}
+      .stats-inner{grid-template-columns:repeat(2,1fr)}
+      .features-grid{grid-template-columns:repeat(2,1fr)}
+      .steps-grid{grid-template-columns:repeat(2,1fr)}
+      .steps-grid::before{display:none}
+      .pricing-grid{grid-template-columns:1fr;gap:1.5rem}
+      .pricing-center{min-width:auto}
+      .guarantee-bar{flex-direction:column;text-align:center;gap:1rem}
+      .guarantee-link{margin-left:0}
+    }
+    @media(max-width:480px){
+      .features-grid{grid-template-columns:1fr}
+      .steps-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+
+<nav class="gt-nav">
+  <div class="nav-brand">
+    <i class="bi bi-lightning-charge-fill"></i>
+    Grupo <span>Turbo</span>
+  </div>
+  <div class="nav-links">
+    <a href="#recursos">Recursos</a>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#depoimentos">Depoimentos</a>
+    <a href="#planos">Planos</a>
+    <a href="#perguntas">Perguntas</a>
+  </div>
+  <div class="nav-ctas">
+    <a href="/signup"><button class="btn-ghost">Entrar</button></a>
+    <a href="/signup"><button class="btn-pk">Começar agora</button></a>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<div class="hero-outer">
+  <div class="hero">
+
+    <!-- LEFT TEXT -->
+    <div class="hero-left">
+      <div class="hero-badge">
+        <i class="bi bi-lightning-charge-fill"></i>
+        Automação WhatsApp para negócios
+      </div>
+
+      <h1>Dispare mensagens<br>para <span class="pk">todos os grupos</span><br>de uma vez</h1>
+
+      <p class="hero-sub">Chega de copiar e colar grupo por grupo. Com o Grupo Turbo você envia, agenda e acompanha os resultados — tudo em um só lugar.</p>
+
+      <div class="hero-trust">
+        <span class="trust-item"><i class="bi bi-shield-fill-check"></i> Sem cartão de crédito</span>
+        <span class="trust-item"><i class="bi bi-shield-fill-check"></i> Cancele quando quiser</span>
+        <span class="trust-item"><i class="bi bi-headset"></i> Suporte dedicado</span>
+      </div>
+
+      <a href="/signup">
+        <button class="btn-hero">
+          <i class="bi bi-rocket-takeoff-fill"></i>
+          Testar grátis por 24 horas
+        </button>
+      </a>
+      <p class="btn-hero-sub">
+        <i class="bi bi-shield-fill-check"></i> Sem cartão de crédito &nbsp;·&nbsp;
+        <i class="bi bi-clock-fill"></i> 24h gratuitos &nbsp;·&nbsp;
+        Depois apenas <strong style="color:rgba(255,255,255,.75)">R$&nbsp;99/mês</strong>
+      </p>
+    </div>
+
+    <!-- RIGHT: iPhone dashboard mockup -->
+    <div class="hero-right">
+      <div class="iphone-wrap">
+        <!-- notch + status bar -->
+        <div class="iphone-notch">
+          <div class="iphone-status">
+            <span class="time">18:01</span>
+            <span class="icons">
+              <i class="bi bi-wifi"></i>
+              <i class="bi bi-battery-half"></i>
+            </span>
+          </div>
+        </div>
+
+        <div class="app-body">
+          <!-- app header -->
+          <div class="app-header">
+            <div class="app-logo">
+              <i class="bi bi-lightning-charge-fill"></i>
+              Grupo <span>Turbo</span>
+            </div>
+            <div class="app-avatar"></div>
+          </div>
+
+          <!-- WhatsApp connected -->
+          <div class="wa-connected">
+            <div class="wa-icon"><i class="bi bi-whatsapp"></i></div>
+            <div class="wa-info">
+              <div class="wt">WhatsApp conectado</div>
+              <div class="ws">Sessão ativa</div>
+            </div>
+            <div class="wa-online">Online</div>
+          </div>
+
+          <!-- Resumo de hoje -->
+          <div class="app-section-title">Resumo de hoje</div>
+          <div class="stats-mini">
+            <div class="stat-mini-card">
+              <div class="smc-icon"><i class="bi bi-send-fill"></i></div>
+              <div class="smc-num">542</div>
+              <div class="smc-label">Mensagens enviadas</div>
+            </div>
+            <div class="stat-mini-card">
+              <div class="smc-icon"><i class="bi bi-people-fill"></i></div>
+              <div class="smc-num">127</div>
+              <div class="smc-label">Grupos alcançados</div>
+            </div>
+            <div class="stat-mini-card">
+              <div class="smc-icon"><i class="bi bi-clock-fill"></i></div>
+              <div class="smc-num">17</div>
+              <div class="smc-label">Mensagens ativas</div>
+            </div>
+          </div>
+
+          <!-- Atividade recente -->
+          <div class="app-section-title">Atividade recente</div>
+          <div class="activity-list">
+            <div class="act-item">
+              <div class="act-check"><i class="bi bi-check-lg"></i></div>
+              <div class="act-text">Mensagem enviada para 6 grupos</div>
+              <div class="act-time">há 2 min</div>
+            </div>
+            <div class="act-item">
+              <div class="act-check"><i class="bi bi-check-lg"></i></div>
+              <div class="act-text">Agendamento concluído</div>
+              <div class="act-time">há 15 min</div>
+            </div>
+            <div class="act-item">
+              <div class="act-check"><i class="bi bi-check-lg"></i></div>
+              <div class="act-text">WhatsApp conectado</div>
+              <div class="act-time">há 1 h</div>
+            </div>
+            <div class="act-item">
+              <div class="act-check" style="background:rgba(255,26,140,.15)"><i class="bi bi-plus-lg" style="color:var(--pk)"></i></div>
+              <div class="act-text">Nova mensagem criada</div>
+              <div class="act-time">há 2 h</div>
+            </div>
+          </div>
+
+          <!-- Send button -->
+          <div class="app-send-btn">
+            <i class="bi bi-rocket-takeoff-fill"></i>
+            Enviar mensagem agora
+          </div>
+
+          <!-- Bottom nav -->
+          <div class="app-bottom-nav">
+            <div class="bn-item active"><i class="bi bi-house-fill"></i><span>Dashboard</span></div>
+            <div class="bn-item"><i class="bi bi-chat-text"></i><span>Mensagens</span></div>
+            <div class="bn-item"><i class="bi bi-people"></i><span>Grupos</span></div>
+            <div class="bn-item"><i class="bi bi-bar-chart"></i><span>Relatórios</span></div>
+            <div class="bn-item"><i class="bi bi-gear"></i><span>Config.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STATS ── -->
+<div class="stats-section">
+  <div class="stats-inner">
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-num">+500</div>
+      <div class="stat-label">Grupos<br>alcançados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-send-fill"></i></div>
+      <div class="stat-num">+50 mil</div>
+      <div class="stat-label">Mensagens<br>enviadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+      <div class="stat-num">+1.000h</div>
+      <div class="stat-label">Horas<br>economizadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="stat-num">98%</div>
+      <div class="stat-label">Taxa de<br>entrega</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FEATURES ── -->
+<section id="recursos" style="padding:5rem 1.5rem">
+  <div class="section-wrap">
+    <div style="text-align:center;margin-bottom:.5rem"><div class="section-tag">O que você ganha</div></div>
+    <div class="section-title" style="text-align:center">Tudo que você precisa,<br>sem complicação</div>
+    <p style="text-align:center;font-size:.83rem;color:rgba(255,255,255,.45);margin-top:.7rem;max-width:480px;margin-left:auto;margin-right:auto">Uma ferramenta completa para quem quer divulgar mais e perder menos tempo</p>
+    <div class="features-grid">
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-broadcast"></i></div>
+        <div class="feat-title">Disparo para todos os grupos</div>
+        <div class="feat-desc">Selecione os grupos e envie com um clique. Sem precisar entrar em cada conversa.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="feat-title">Agende para qualquer horário</div>
+        <div class="feat-desc">Programe promoções para 7h da manhã mesmo dormindo. O sistema envia sozinho.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-images"></i></div>
+        <div class="feat-title">Imagens, vídeos e áudios</div>
+        <div class="feat-desc">Envie qualquer tipo de mídia junto com o texto — sem limites de tamanho.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-people-fill"></i></div>
+        <div class="feat-title">Gerencie seus grupos</div>
+        <div class="feat-desc">Organize grupos por categoria e escolha exatamente quem recebe cada mensagem.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+        <div class="feat-title">Relatórios de envio</div>
+        <div class="feat-desc">Veja quantas mensagens foram enviadas, para quais grupos e em qual horário.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><i class="bi bi-shield-lock-fill"></i></div>
+        <div class="feat-title">100% seguro</div>
+        <div class="feat-desc">Conexão via QR Code como o WhatsApp Web. Nenhuma mensagem passa por servidores externos.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section id="como-funciona" style="padding:5rem 1.5rem;background:rgba(255,255,255,.012)">
+  <div class="section-wrap">
+    <div style="text-align:center;margin-bottom:.5rem"><div class="section-tag">Como funciona</div></div>
+    <div class="section-title" style="text-align:center">Pronto em menos de 5 minutos</div>
+    <p style="text-align:center;font-size:.83rem;color:rgba(255,255,255,.45);margin-top:.7rem;max-width:460px;margin-left:auto;margin-right:auto">Sem instalação, sem técnico. Qualquer pessoa consegue configurar</p>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num"><i class="bi bi-whatsapp"></i></div>
+        <div class="step-title">Conecte seu WhatsApp</div>
+        <div class="step-desc">Abra o app, escaneie o QR Code e sua conta está vinculada em segundos.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num"><i class="bi bi-people-fill"></i></div>
+        <div class="step-title">Adicione seus grupos</div>
+        <div class="step-desc">Seus grupos aparecem automaticamente. Selecione os que vão receber as mensagens.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num"><i class="bi bi-chat-text-fill"></i></div>
+        <div class="step-title">Crie sua mensagem</div>
+        <div class="step-desc">Digite o texto, adicione imagens ou vídeos e defina o horário de envio.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num"><i class="bi bi-send-fill"></i></div>
+        <div class="step-title">Envie ou agende</div>
+        <div class="step-desc">Clique em enviar agora ou programe para o melhor horário. O Turbo faz o resto.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TESTIMONIALS ── -->
+<section id="depoimentos" style="padding:5rem 1.5rem">
+  <div class="section-wrap">
+    <div style="text-align:center;margin-bottom:.5rem"><div class="section-tag">Quem já usa</div></div>
+    <div class="section-title" style="text-align:center">Resultados reais de clientes reais</div>
+    <style>
+      .testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;margin-top:2.5rem}
+      .testi-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1.4rem 1.2rem;display:flex;flex-direction:column;gap:.8rem}
+      .testi-stars{color:#FFB800;font-size:.78rem;letter-spacing:.06em}
+      .testi-text{font-size:.8rem;color:rgba(255,255,255,.7);line-height:1.65;flex:1}
+      .testi-author{display:flex;align-items:center;gap:.65rem}
+      .testi-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk2));display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:#fff;flex-shrink:0}
+      .testi-name{font-size:.78rem;font-weight:700;color:#fff;line-height:1.2}
+      .testi-role{font-size:.66rem;color:rgba(255,255,255,.4)}
+      @media(max-width:900px){.testi-grid{grid-template-columns:1fr}}
+    </style>
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-text">"Eu tinha 23 grupos e levava mais de uma hora por dia para mandar promoção em cada um. Agora faço tudo em 2 minutos e ainda agende para enviar de manhã enquanto estou dormindo."</div>
+        <div class="testi-author">
+          <div class="testi-avatar">J</div>
+          <div><div class="testi-name">Jessica Oliveira</div><div class="testi-role">Salão de beleza — São Paulo</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-text">"No meu mercadinho eu mando promoção todo dia às 7h da manhã para todos os grupos do bairro. Meu faturamento aumentou porque os clientes já chegam sabendo o que tem de oferta."</div>
+        <div class="testi-author">
+          <div class="testi-avatar">R</div>
+          <div><div class="testi-name">Roberto Santos</div><div class="testi-role">Mercearia — Belo Horizonte</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-text">"Uso para avisar meus alunos sobre aulas e promoções de matrícula. Fica profissional, chega para todo mundo ao mesmo tempo e eu não preciso ficar no celular o dia todo."</div>
+        <div class="testi-author">
+          <div class="testi-avatar">A</div>
+          <div><div class="testi-name">Ana Ferreira</div><div class="testi-role">Academia de dança — Rio de Janeiro</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PRICING ── -->
+<div id="planos" class="pricing-section">
+  <div class="pricing-inner">
+    <div class="section-tag">Planos</div>
+    <div class="section-title" style="margin-bottom:.5rem">Um plano. Tudo incluso.</div>
+    <p style="font-size:.82rem;color:rgba(255,255,255,.4);margin-bottom:0">Sem plano básico, sem plano avançado. Aqui você tem acesso a tudo desde o primeiro dia.</p>
+    <div class="pricing-grid">
+      <ul class="pricing-list-col" style="text-align:left">
+        <li><i class="bi bi-check-circle-fill"></i> Grupos ilimitados</li>
+        <li><i class="bi bi-check-circle-fill"></i> Mensagens ilimitadas</li>
+        <li><i class="bi bi-check-circle-fill"></i> Agendamentos ilimitados</li>
+        <li><i class="bi bi-check-circle-fill"></i> Imagens, vídeos e áudios</li>
+        <li><i class="bi bi-check-circle-fill"></i> Relatórios de envio</li>
+      </ul>
+      <div class="pricing-center">
+        <div class="pricing-plan-tag">✦ Plano completo</div>
+        <div class="pricing-price"><sup>R$</sup>99<span class="period">/mês</span></div>
+        <div class="pricing-desc">Comece com 24h grátis. Sem cartão.</div>
+        <a href="/signup"><button class="btn-pricing"><i class="bi bi-rocket-takeoff-fill"></i> Começar grátis agora</button></a>
+        <div class="pricing-sub"><i class="bi bi-shield-check"></i> Cancele quando quiser, sem multa</div>
+      </div>
+      <ul class="pricing-list-col" style="text-align:left">
+        <li><i class="bi bi-check-circle-fill"></i> Sem fidelidade</li>
+        <li><i class="bi bi-check-circle-fill"></i> Cancele quando quiser</li>
+        <li><i class="bi bi-check-circle-fill"></i> Suporte via WhatsApp</li>
+        <li><i class="bi bi-check-circle-fill"></i> Atualizações automáticas</li>
+        <li><i class="bi bi-check-circle-fill"></i> Suporte prioritário</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ── FAQ ── -->
+<section id="perguntas" style="padding:3rem 1.5rem 5rem;background:rgba(255,255,255,.012)">
+  <div class="section-wrap" style="max-width:700px">
+    <div style="text-align:center;margin-bottom:2.5rem">
+      <div class="section-tag">Dúvidas frequentes</div>
+      <div class="section-title">Perguntas e respostas</div>
+      <p style="font-size:.82rem;color:rgba(255,255,255,.4);margin-top:.6rem">As dúvidas mais comuns de quem está começando</p>
+    </div>
+
+    <style>
+      .faq-item{border:1px solid var(--bdr);border-radius:12px;margin-bottom:.6rem;overflow:hidden;transition:border-color .2s}
+      .faq-item:hover{border-color:rgba(255,26,140,.25)}
+      .faq-q{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;cursor:pointer;font-size:.84rem;font-weight:600;gap:1rem;background:rgba(255,255,255,.03)}
+      .faq-q i.faq-chevron{font-size:.7rem;color:var(--pk);flex-shrink:0;transition:transform .22s}
+      .faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s}
+      .faq-a p{font-size:.79rem;color:var(--muted);line-height:1.65;padding:0 1.25rem 1rem}
+      .faq-item.open .faq-a{max-height:200px}
+      .faq-item.open .faq-chevron{transform:rotate(180deg)}
+      .faq-item.open{border-color:rgba(255,26,140,.3)}
+    </style>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        O teste grátis precisa de cartão de crédito?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Não! Basta criar sua conta com e-mail e senha. Você tem acesso completo por 24 horas sem precisar cadastrar nenhum cartão.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        O que acontece após o teste grátis?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Após as 24 horas, seus envios ficam pausados. Para reativar, basta assinar o plano por R$&nbsp;99/mês. Seus grupos e mensagens ficam salvos.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Quantos grupos posso adicionar?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>No teste grátis você pode adicionar até 5 grupos. No plano assinado, grupos ilimitados — use quantos tiver no seu WhatsApp.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Posso cancelar quando quiser?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Sim! Sem fidelidade, sem multa. Cancele a qualquer momento diretamente pelas configurações da sua conta.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        O meu número do WhatsApp fica seguro?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Sim. A conexão é feita localmente via QR code, da mesma forma que o WhatsApp Web. Nenhuma mensagem passa por servidores externos.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Funciona para qualquer tipo de negócio?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Sim! Lojas, salões, academias, imobiliárias, escolas — qualquer negócio que tenha grupos de WhatsApp pode usar o Grupo Turbo para divulgar promoções e novidades.</p></div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        Funciona em comunidade?
+        <i class="bi bi-chevron-down faq-chevron"></i>
+      </div>
+      <div class="faq-a"><p>Sim! Você pode enviar mensagens tanto para grupos avulsos quanto para grupos dentro de comunidades do WhatsApp. Basta adicionar os grupos normalmente no sistema.</p></div>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
+</script>
+
+<!-- ── FOOTER ── -->
+<div class="footer-outer">
+  <footer>
+    <div class="footer-brand">
+      <i class="bi bi-lightning-charge-fill"></i>
+      Grupo <span>Turbo</span>
+    </div>
+    <div class="footer-links">
+      <a href="/signup">Entrar</a>
+      <a href="/signup">Cadastrar</a>
+      <a href="#planos">Planos</a>
+    </div>
+    <div class="footer-copy">© 2025 Grupo Turbo. Todos os direitos reservados.</div>
+  </footer>
+</div>
+
+<% if (ownerWhatsapp) { %>
+<a href="https://wa.me/<%= ownerWhatsapp %>" target="_blank" rel="noopener" class="wa-float" title="Falar no WhatsApp">
+  <i class="bi bi-whatsapp"></i>
+</a>
+<% } %>
+
+</body>
+</html>
