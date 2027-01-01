@@ -37,7 +37,7 @@ module.exports = {
       restart_delay: 3000,
       exp_backoff_restart_delay: 100,
       watch: false,
-      max_memory_restart: "500M",
+      max_memory_restart: "1024M",
       log_date_format: "YYYY-MM-DD HH:mm:ss",
       merge_logs: true,
       env: loadEnvFile(path.join(__dirname, ".env")),

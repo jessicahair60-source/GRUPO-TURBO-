@@ -49,27 +49,23 @@ async function shutdown(signal: string) {
   logger.info({ signal }, "Graceful shutdown started");
 
   try {
-    const { getAuthenticatedTenantIds, getActiveTenantIds, destroyClient } = await import('./services/whatsapp.service.js');
+    const { getAuthenticatedTenantIds, getActiveTenantIds, getBackupEligibleTenantIds, destroyClient } = await import('./services/whatsapp.service.js');
     const { backupSession } = await import('./lib/session-backup.js');
 
-    // BUG-B1 FIX (SIGTERM): Back up ALL tenants with an active WA client, not just
-    // the authenticated ones. If WA is in ready state (wasAuthenticated=true) but the
-    // .authenticated marker is somehow absent, we still want to save the session.
     const authenticatedIds = getAuthenticatedTenantIds();
     const activeIds = getActiveTenantIds();
-    const tenantIds = [...new Set([...authenticatedIds, ...activeIds])];
+    const backupIds = getBackupEligibleTenantIds();
+    const stopIds = [...new Set([...authenticatedIds, ...activeIds])];
 
-    if (tenantIds.length > 0) {
-      logger.info({ tenantIds, authenticatedIds, activeIds }, 'Stopping WhatsApp clients...');
-      await Promise.allSettled(tenantIds.map((tid) => destroyClient(tid)));
+    if (stopIds.length > 0) {
+      logger.info({ stopIds, backupIds }, 'Stopping WhatsApp clients...');
+      await Promise.allSettled(stopIds.map((tid) => destroyClient(tid)));
+    }
 
-      // Give Chromium 2 s to fully release file locks before archiving
-      await new Promise<void>((r) => setTimeout(r, 2000));
-
-      logger.info({ tenantIds }, 'Backing up WhatsApp sessions...');
-      await Promise.allSettled(tenantIds.map((tid) => backupSession(tid)));
-
-      logger.info({ tenantIds }, 'Session backup complete');
+    if (backupIds.length > 0) {
+      logger.info({ backupIds }, 'Backing up authenticated WhatsApp session markers...');
+      await Promise.allSettled(backupIds.map((tid) => backupSession(tid)));
+      logger.info({ backupIds }, 'Session backup complete');
     }
   } catch (err) {
     logger.warn({ err }, 'Shutdown session backup failed — continuing');

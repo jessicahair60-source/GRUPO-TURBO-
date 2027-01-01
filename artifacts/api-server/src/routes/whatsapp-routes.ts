@@ -12,6 +12,7 @@ import { requireAuth } from '../lib/auth.js';
 import { getTrialStatus, incrementTrialDispatches, TRIAL_MAX_DISPATCHES } from '../lib/trial.js';
 import { query, queryOne, queryRun } from '../lib/db.js';
 import type { Group } from '../lib/db.js';
+import { timingSafeEqual } from 'crypto';
 import { persistUploadedFiles } from '../lib/media-store.js';
 
 const uploadsDir = path.resolve(process.cwd(), 'uploads');
@@ -33,9 +34,31 @@ const qsUpload = multer({
   },
 });
 
-const router = Router();
+function tokensMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 
-router.post('/api/whatsapp/webhook', async (req: Request, res: Response) => {
+// Public router for Evolution API webhooks — must be mounted BEFORE requireAuth/requireSubscription.
+export const whatsappWebhookRouter = Router();
+
+whatsappWebhookRouter.post('/api/whatsapp/webhook', async (req: Request, res: Response) => {
+  const expectedSecret = process.env['EVOLUTION_WEBHOOK_SECRET'];
+  if (expectedSecret) {
+    const incoming =
+      (req.query['token'] as string) ||
+      (req.headers['x-webhook-secret'] as string) ||
+      (req.headers['apikey'] as string) ||
+      '';
+    if (!incoming || !tokensMatch(incoming, expectedSecret)) {
+      req.log.warn('[WEBHOOK] Rejeitado: token/segredo inválido');
+      res.status(401).json({ error: 'Invalid webhook secret' });
+      return;
+    }
+  }
+
   try {
     await handleWebhookEvent(req.body);
     res.status(200).json({ ok: true });
@@ -44,6 +67,8 @@ router.post('/api/whatsapp/webhook', async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+const router = Router();
 
 router.get('/api/whatsapp/status', (req: Request, res: Response) => {
   const tenantId = req.session.tenantId;

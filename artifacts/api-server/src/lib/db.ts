@@ -8,7 +8,13 @@ let _pool: pg.Pool | null = null;
 
 export function getPool(): pg.Pool {
   if (!_pool) {
-    _pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
+    _pool = new Pool({
+      connectionString: process.env['DATABASE_URL'],
+      keepAlive: true,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
+      max: 20,
+    });
   }
   return _pool;
 }
@@ -256,6 +262,14 @@ export async function initSchema(): Promise<void> {
   await addFkIfNotExists(pool, 'fk_logs_tenant', 'logs', 'tenant_id', 'tenants', 'id');
   await addFkIfNotExists(pool, 'fk_settings_tenant', 'settings', 'tenant_id', 'tenants', 'id');
   await addFkIfNotExists(pool, 'fk_rotation_tenant', 'rotation_state', 'tenant_id', 'tenants', 'id');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_session_backups (
+      tenant_id INTEGER PRIMARY KEY,
+      archive TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   await addFkIfNotExists(pool, 'fk_sessions_tenant', 'whatsapp_session_backups', 'tenant_id', 'tenants', 'id');
   await addFkIfNotExists(pool, 'fk_lessons_module', 'member_lessons', 'module_id', 'member_modules', 'id');
   await addFkIfNotExists(pool, 'fk_lessons_tenant', 'member_lessons', 'tenant_id', 'tenants', 'id');

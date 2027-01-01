@@ -11,6 +11,12 @@ let schedulerTask: ReturnType<typeof cron.schedule> | null = null;
 const lastSentAtByTenant = new Map<number, Date>();
 const sentTimekeysToday = new Map<number, Set<number>>();
 
+// Randomized delay between groups (4s–8s) to avoid predictable bot patterns / WA disconnects.
+function groupDispatchDelay(): Promise<void> {
+  const delayMs = 4_000 + Math.floor(Math.random() * 4_000);
+  return new Promise((r) => setTimeout(r, delayMs));
+}
+
 function getBrTime(d: Date): { hour: number; minute: number; weekday: number } {
   const parts = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short',
@@ -189,7 +195,7 @@ async function initAndCatchUp(tenantId: number): Promise<void> {
         continue;
       }
 
-      if (catchUpGroupIdx > 0) await new Promise((r) => setTimeout(r, 4_000));
+      if (catchUpGroupIdx > 0) await groupDispatchDelay();
       catchUpGroupIdx++;
       try {
         await dispatchMessage(group, msg, tenantId);
@@ -366,7 +372,7 @@ async function runScheduledSendForTenant(tenantId: number, now: Date, currentHou
             break;
           }
           // Delay between groups to avoid WhatsApp spam detection / session disconnect.
-          if (groupIdx > 0) await new Promise((r) => setTimeout(r, 4_000));
+          if (groupIdx > 0) await groupDispatchDelay();
           groupIdx++;
           try {
             await dispatchMessage(group, msg, tenantId);
@@ -416,7 +422,7 @@ async function runScheduledSendForTenant(tenantId: number, now: Date, currentHou
       break;
     }
     // Delay between groups to avoid WhatsApp spam detection / session disconnect.
-    if (intervalGroupIdx > 0) await new Promise((r) => setTimeout(r, 4_000));
+    if (intervalGroupIdx > 0) await groupDispatchDelay();
     intervalGroupIdx++;
     try {
       await dispatchMessage(group, baseMsg, tenantId);
@@ -480,7 +486,7 @@ export async function triggerManualSend(tenantId: number): Promise<{ sent: numbe
       logger.info({ tenantId }, 'Trial dispatch limit reached mid-manual-send, stopping');
       break;
     }
-    if (manualGroupIdx > 0) await new Promise((r) => setTimeout(r, 4_000));
+    if (manualGroupIdx > 0) await groupDispatchDelay();
     manualGroupIdx++;
     try {
       const msg = await getNextMessage(group, activeMessages, tenantId);
@@ -522,7 +528,7 @@ export async function dispatchMessageById(
   let sent = 0, errors = 0;
   let idx = 0;
   for (const group of targetGroups) {
-    if (idx > 0) await new Promise((r) => setTimeout(r, 4_000));
+    if (idx > 0) await groupDispatchDelay();
     idx++;
     try {
       await dispatchMessage(group, msg, tenantId);

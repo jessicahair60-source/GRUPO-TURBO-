@@ -8,7 +8,7 @@ import groupsRouter from './groups.js';
 import messagesRouter from './messages.js';
 import settingsRouter from './settings.js';
 import logsRouter from './logs.js';
-import whatsappRouter from './whatsapp-routes.js';
+import whatsappRouter, { whatsappWebhookRouter } from './whatsapp-routes.js';
 import stripeRouter from './stripe-routes.js';
 import kiwifyRouter from './kiwify-routes.js';
 import passwordResetRouter from './password-reset.js';
@@ -33,6 +33,7 @@ router.use('/', adminRouter);
 router.use('/', passwordResetRouter);
 router.use('/', stripeRouter);
 router.use('/', kiwifyRouter);
+router.use('/', whatsappWebhookRouter);
 
 router.use(requireAuth);
 router.use(requireSubscription);

@@ -248,6 +248,15 @@ export function bootServices(): void {
     const pool = getPool();
 
     const MAX_ATTEMPTS = 40; // 40 × 15 s = 10 min max wait
+    let servicesStarted = false;
+
+    const startOnce = async (): Promise<void> => {
+      if (servicesStarted) return;
+      servicesStarted = true;
+      await startWAClients(pool);
+      startScheduler();
+      startHealthMonitor();
+    };
 
     const tryAcquire = async (attempt: number): Promise<void> => {
       if (attempt > MAX_ATTEMPTS) {
@@ -258,9 +267,7 @@ export function bootServices(): void {
         // Proceed without lock so this process is never permanently stuck.
         // Risk of dual-Chromium is low after 10 min — the other process is
         // almost certainly dead by now.
-        await startWAClients(pool);
-        startScheduler();
-        startHealthMonitor();
+        await startOnce();
         return;
       }
 
@@ -288,11 +295,16 @@ export function bootServices(): void {
         }
 
         _masterConn = conn;
+        conn.on('error', (connErr: unknown) => {
+          if (_masterConn !== conn) return;
+          _masterConn = null;
+          logger.error({ err: String(connErr) }, '[WA-LOCK] Conexão do advisory lock sofreu erro/queda — tentando readquirir em 15 s');
+          try { conn.release(true); } catch { /* ignore */ }
+          setTimeout(() => void tryAcquire(1), 15_000);
+        });
         logger.info({ attempt, pid: process.pid }, '[WA-LOCK] Lock de WA adquirido — iniciando clientes');
 
-        await startWAClients(pool);
-        startScheduler();
-        startHealthMonitor();
+        await startOnce();
       } catch (err) {
         logger.warn({ err }, '[WA-LOCK] Falha ao adquirir lock — tentando novamente em 15 s');
         // MUST unlock before releasing — release() keeps the physical TCP

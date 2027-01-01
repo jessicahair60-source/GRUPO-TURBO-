@@ -14,11 +14,24 @@ services:
       BASE_PATH: ${BASE_PATH:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      SERVER_URL: ${SERVER_URL:-}
       WEBHOOK_BASE_URL: ${WEBHOOK_BASE_URL:-}
+      EVOLUTION_WEBHOOK_SECRET: ${EVOLUTION_WEBHOOK_SECRET:-}
     volumes:
       - grupo_turbo_uploads:/app/artifacts/api-server/uploads
       - grupo_turbo_whatsapp_sessions:/app/artifacts/api-server/whatsapp-sessions
       - grupo_turbo_sessions_store:/app/artifacts/api-server/sessions-store
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3100) + '/api/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 volumes:
   grupo_turbo_uploads:
   grupo_turbo_whatsapp_sessions:
