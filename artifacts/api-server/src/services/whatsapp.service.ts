@@ -224,6 +224,10 @@ function isInitializingStale(state: WhatsAppState): boolean {
   return Date.now() - state.initializingAt.getTime() > INITIALIZING_TIMEOUT_MS;
 }
 
+function isEvolutionV2(): boolean {
+  return (process.env.EVOLUTION_API_VERSION || 'v1').trim().toLowerCase().startsWith('v2');
+}
+
 function getWebhookUrl(): string | null {
   const rawBase =
     process.env.WEBHOOK_BASE_URL ||
@@ -253,14 +257,29 @@ async function configureWebhook(tenantId: number, instanceName: string, bestEffo
     return;
   }
 
+  const v2 = isEvolutionV2();
+  const secret = process.env.EVOLUTION_WEBHOOK_SECRET;
+  const events = ['CONNECTION_UPDATE', 'QRCODE_UPDATED'];
+  const payload = v2
+    ? {
+        webhook: {
+          enabled: true,
+          url: webhookUrl,
+          webhookByEvents: false,
+          events,
+          ...(secret ? { headers: { 'x-webhook-secret': secret } } : {}),
+        },
+      }
+    : {
+        enabled: true,
+        url: webhookUrl,
+        webhook_by_events: false,
+        events,
+      };
+
   try {
-    logger.info({ tenantId, webhookUrl: webhookUrl.split('?')[0] }, 'Configurando Webhook na Evolution API');
-    await evolutionRequest('POST', `/webhook/set/${instanceName}`, {
-      enabled: true,
-      url: webhookUrl,
-      webhook_by_events: false,
-      events: ['CONNECTION_UPDATE', 'QRCODE_UPDATED'],
-    });
+    logger.info({ tenantId, apiVersion: v2 ? 'v2' : 'v1', webhookUrl: webhookUrl.split('?')[0] }, 'Configurando Webhook na Evolution API');
+    await evolutionRequest('POST', `/webhook/set/${instanceName}`, payload);
   } catch (err) {
     if (bestEffort) {
       logger.warn({ tenantId, err: String(err) }, '[WEBHOOK] Falha ao atualizar webhook da instância (continuando)');
@@ -382,10 +401,11 @@ export async function initializeClient(tenantId: number, options: InitializeOpti
 
     // 2. Create the instance if it doesn't exist
     if (!exists) {
-      logger.info({ tenantId }, 'Criando nova instância na Evolution API');
+      logger.info({ tenantId, apiVersion: isEvolutionV2() ? 'v2' : 'v1' }, 'Criando nova instância na Evolution API');
       await evolutionRequest('POST', '/instance/create', {
         instanceName,
         qrcode: true,
+        ...(isEvolutionV2() ? { integration: 'WHATSAPP-BAILEYS' } : {}),
       });
     }
 
@@ -626,14 +646,24 @@ export async function sendBlocks(
       const filename = block.media_filename || path.basename(absPath);
       const instanceName = `tenant_${tenantId}`;
       
-      await evolutionRequest('POST', `/message/sendMedia/${instanceName}`, {
-        number: chatId,
-        mediatype: 'document',
-        mimetype: mimeType,
-        caption: block.content?.trim() || '',
-        media: base64Data,
-        fileName: filename
-      });
+      try {
+        await evolutionRequest(
+          'POST',
+          `/message/sendMedia/${instanceName}`,
+          {
+            number: chatId,
+            mediatype: 'document',
+            mimetype: mimeType,
+            caption: block.content?.trim() || '',
+            media: base64Data,
+            fileName: filename,
+          },
+          60_000,
+        );
+      } catch (err) {
+        void checkTenantHealth(tenantId);
+        throw err;
+      }
     } else {
       await sendMediaMessage(tenantId, chatId, [absPath], block.content?.trim() || '');
     }
@@ -665,15 +695,15 @@ export async function joinGroupByInvite(
   }
 
   try {
-    const res = await evolutionRequest('POST', `/group/acceptInviteCode/${instanceName}`, {
-      inviteCode: code
-    });
-    
-    const groupId = res?.jid || res?.id || '';
-    
+    const res = isEvolutionV2()
+      ? await evolutionRequest('GET', `/group/acceptInviteCode/${instanceName}?inviteCode=${encodeURIComponent(code)}`)
+      : await evolutionRequest('POST', `/group/acceptInviteCode/${instanceName}`, { inviteCode: code });
+
+    const groupId = res?.groupJid || res?.jid || res?.id || '';
+
     let groupName = '';
     try {
-      const info = await evolutionRequest('GET', `/group/findGroupInfos/${instanceName}?groupJid=${groupId}`);
+      const info = await evolutionRequest('GET', `/group/findGroupInfos/${instanceName}?groupJid=${encodeURIComponent(groupId)}`);
       groupName = info?.subject || info?.name || '';
     } catch { /* ignore metadata fetch failure */ }
 
@@ -691,12 +721,15 @@ export async function deleteRecentBotMessages(tenantId: number, chatId: string):
 
 export async function removeAllParticipantsAndLeave(tenantId: number, chatId: string): Promise<{ removed: number }> {
   const instanceName = `tenant_${tenantId}`;
-  
+  const encodedJid = encodeURIComponent(chatId);
+
   let members: any[] = [];
   try {
-    const res = await evolutionRequest('GET', `/group/participants/${instanceName}?groupJid=${chatId}`);
+    const res = await evolutionRequest('GET', `/group/participants/${instanceName}?groupJid=${encodedJid}`);
     if (Array.isArray(res)) {
       members = res;
+    } else if (Array.isArray(res?.participants)) {
+      members = res.participants;
     }
   } catch (err) {
     logger.warn({ err, tenantId, chatId }, 'Erro ao buscar participantes para remoção');
@@ -710,17 +743,21 @@ export async function removeAllParticipantsAndLeave(tenantId: number, chatId: st
 
   if (others.length > 0) {
     try {
-      await evolutionRequest('PUT', `/group/updateParticipant/${instanceName}?groupJid=${chatId}`, {
-        action: 'remove',
-        participants: others
-      });
+      const v2 = isEvolutionV2();
+      await evolutionRequest(
+        v2 ? 'POST' : 'PUT',
+        `/group/updateParticipant/${instanceName}?groupJid=${encodedJid}`,
+        v2
+          ? { groupJid: chatId, action: 'remove', participants: others }
+          : { action: 'remove', participants: others },
+      );
     } catch (err) {
       logger.warn({ err, tenantId, chatId }, 'Erro ao remover participantes do grupo');
     }
   }
 
   try {
-    await evolutionRequest('DELETE', `/group/leaveGroup/${instanceName}?groupJid=${chatId}`);
+    await evolutionRequest('DELETE', `/group/leaveGroup/${instanceName}?groupJid=${encodedJid}`);
   } catch (err) {
     logger.warn({ err, tenantId, chatId }, 'Erro ao sair do grupo');
   }
@@ -730,26 +767,37 @@ export async function removeAllParticipantsAndLeave(tenantId: number, chatId: st
 
 export async function leaveGroup(tenantId: number, chatId: string): Promise<void> {
   const instanceName = `tenant_${tenantId}`;
-  await evolutionRequest('DELETE', `/group/leaveGroup/${instanceName}?groupJid=${chatId}`);
+  await evolutionRequest('DELETE', `/group/leaveGroup/${instanceName}?groupJid=${encodeURIComponent(chatId)}`);
 }
 
 export async function renameGroupInWhatsApp(tenantId: number, chatId: string, newName: string): Promise<void> {
   const instanceName = `tenant_${tenantId}`;
+  if (isEvolutionV2()) {
+    await evolutionRequest(
+      'POST',
+      `/group/updateGroupSubject/${instanceName}?groupJid=${encodeURIComponent(chatId)}`,
+      { groupJid: chatId, subject: newName },
+    );
+    return;
+  }
   await evolutionRequest('POST', `/group/updateSubject/${instanceName}`, {
     groupJid: chatId,
-    subject: newName
+    subject: newName,
   });
 }
 
 export async function getGroups(tenantId: number): Promise<Array<{ id: string; name: string }>> {
   const instanceName = `tenant_${tenantId}`;
+  const endpoint = isEvolutionV2()
+    ? `/group/fetchAllGroups/${instanceName}?getParticipants=false`
+    : `/group/fetchAllGroups/${instanceName}`;
   try {
-    const groups = await evolutionRequest<any[]>('GET', `/group/fetchAllGroups/${instanceName}`);
+    const groups = await evolutionRequest<any[]>('GET', endpoint);
     if (!Array.isArray(groups)) return [];
-    
+
     return groups.map((g) => ({
       id: g.id || g.jid || '',
-      name: g.subject || g.name || g.id || g.jid || 'Grupo WhatsApp'
+      name: g.subject || g.name || g.id || g.jid || 'Grupo WhatsApp',
     })).filter((g) => g.id);
   } catch (err) {
     logger.warn({ err: String(err), tenantId }, 'getGroups: falhou ao buscar grupos da Evolution API');
