@@ -284,6 +284,7 @@ ${connected ? `
         <div style="padding:3.5rem 0">
           <div style="font-size:3.5rem;margin-bottom:1rem;opacity:.4">📱</div>
           <p style="color:#aaa;font-size:.88rem">Escolha um método ao lado e gere o QR Code para conectar.</p>
+          ${waStatus.lastError ? `<p id="wa-last-error" style="color:#f59e0b;font-size:.85rem;margin-top:1rem">${waStatus.lastError}</p>` : ''}
         </div>`}
       </div>
     </div>
@@ -306,13 +307,45 @@ function toggleMethod(m) {
   // pageStatus = o que o servidor renderizou nesta carga de página
   var pageStatus = '${waStatus.status}';
   var pageReconnecting = ${waStatus.reconnecting ? 'true' : 'false'};
-  var reloadScheduled = false;
+  var reloadTimer = null;
+  var reloadAt = 0;
   var reconnectBanner = null;
 
   function scheduleReload(ms) {
-    if (reloadScheduled) return;
-    reloadScheduled = true;
-    setTimeout(function() { location.reload(); }, ms);
+    // Um recarregamento mais cedo substitui um agendado para mais tarde
+    var at = Date.now() + ms;
+    if (reloadTimer && reloadAt <= at) return;
+    clearTimeout(reloadTimer);
+    reloadAt = at;
+    reloadTimer = setTimeout(function() { location.reload(); }, ms);
+  }
+
+  function paintQr(dataUrl) {
+    hideReconnectBanner();
+    var box = document.getElementById('qr-container');
+    if (!box) return;
+    var img = box.querySelector('.wa-qr-img');
+    if (img) { if (img.getAttribute('src') !== dataUrl) img.setAttribute('src', dataUrl); return; }
+    box.innerHTML =
+      '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
+      '<i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular</p>' +
+      '<div class="wa-qr-wrap mx-auto mb-3">' +
+      '<img src="' + dataUrl + '" alt="QR Code" class="wa-qr-img"></div>' +
+      '<p style="color:#aaa;font-size:.78rem">QR Code expira em 60s. Aguardando leitura…</p>';
+  }
+
+  function paintCode(code) {
+    hideReconnectBanner();
+    var box = document.getElementById('qr-container');
+    if (!box) return;
+    var fmt = String(code).replace(/(.{4})(.{4})/, '$1-$2');
+    var el = box.querySelector('.wa-pairing-code');
+    if (el) { if (el.textContent !== fmt) el.textContent = fmt; return; }
+    box.innerHTML =
+      '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
+      '<i class="bi bi-phone me-1"></i>Digite este código no WhatsApp</p>' +
+      '<div class="wa-pairing-box"><div class="wa-pairing-code">' + fmt + '</div></div>' +
+      '<p style="color:#aaa;font-size:.76rem;margin-top:.75rem">O código expira em alguns minutos.</p>';
   }
 
   function showReconnectBanner() {
@@ -349,34 +382,13 @@ function toggleMethod(m) {
 
       // ── QR Code chegou — atualiza DOM sem reload ─────────────────────────
       if (msg.type === 'qr' && msg.dataUrl) {
-        hideReconnectBanner();
-        var qrCol = document.getElementById('qr-container');
-        if (qrCol) {
-          qrCol.innerHTML =
-            '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
-            '<i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular</p>' +
-            '<div class="wa-qr-wrap mx-auto mb-3">' +
-            '<img src="' + msg.dataUrl + '" alt="QR Code" class="wa-qr-img"></div>' +
-            '<p style="color:#aaa;font-size:.78rem">QR Code expira em 60s. Aguardando leitura…</p>';
-        }
-        // Fallback reload se não escanear em 65s
-        scheduleReload(65000);
+        paintQr(msg.dataUrl);
         return;
       }
 
       // ── Pairing code — atualiza DOM sem reload ───────────────────────────
       if (msg.type === 'code' && msg.code) {
-        hideReconnectBanner();
-        var codeCol = document.getElementById('qr-container');
-        if (codeCol) {
-          var fmt = msg.code.replace(/(.{4})(.{4})/, '$1-$2');
-          codeCol.innerHTML =
-            '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
-            '<i class="bi bi-phone me-1"></i>Digite este código no WhatsApp</p>' +
-            '<div class="wa-pairing-box"><div class="wa-pairing-code">' + fmt + '</div></div>' +
-            '<p style="color:#aaa;font-size:.76rem;margin-top:.75rem">O código expira em alguns minutos.</p>';
-        }
-        scheduleReload(120000);
+        paintCode(msg.code);
         return;
       }
 
@@ -438,34 +450,26 @@ function toggleMethod(m) {
     } catch(e2) { /* ignorar erros de parse */ }
   };
 
-  // Polling de fallback leve para garantir exibição imediata do QR Code em até 2-4s
-  if (pageStatus === 'initializing' || pageStatus === 'disconnected' || pageStatus === 'qr_ready') {
+  // Acompanhamento de reserva: mostra QR/código e percebe a conexão mesmo se o SSE falhar
+  if (pageStatus !== 'ready') {
     var pollCount = 0;
     var pollInterval = setInterval(function() {
       pollCount++;
-      if (pollCount > 6) { clearInterval(pollInterval); return; }
+      if (pollCount > 130) { clearInterval(pollInterval); return; }
       fetch('/api/whatsapp/status')
         .then(function(r) { return r.json(); })
         .then(function(data) {
-          if (data && data.status === 'qr_ready' && data.qrCodeDataUrl) {
-            var imgEl = document.querySelector('.wa-qr-img');
-            if (!imgEl) {
-              clearInterval(pollInterval);
-              hideReconnectBanner();
-              var qrCol = document.getElementById('qr-container');
-              if (qrCol) {
-                qrCol.innerHTML =
-                  '<p style="color:#666;font-size:.85rem;margin-bottom:1rem">' +
-                  '<i class="bi bi-phone me-1"></i>Escaneie com o WhatsApp do celular</p>' +
-                  '<div class="wa-qr-wrap mx-auto mb-3">' +
-                  '<img src="' + data.qrCodeDataUrl + '" alt="QR Code" class="wa-qr-img"></div>' +
-                  '<p style="color:#aaa;font-size:.78rem">QR Code expira em 60s. Aguardando leitura…</p>';
-              }
-            }
-          }
+          if (!data) return;
+          if (data.status === 'ready') { clearInterval(pollInterval); scheduleReload(300); return; }
+          if (data.status === 'qr_ready' && data.qrCodeDataUrl) { paintQr(data.qrCodeDataUrl); return; }
+          if (data.status === 'code_ready' && data.pairingCode) { paintCode(data.pairingCode); return; }
+          // O pareamento terminou sem conectar: volta para a tela de escolha (uma vez só)
+          var ended = data.status === 'disconnected' || data.status === 'auth_failure';
+          var pageOffline = pageStatus === 'disconnected' || pageStatus === 'auth_failure';
+          if (ended && !data.reconnecting && !pageOffline) { clearInterval(pollInterval); scheduleReload(300); }
         })
         .catch(function() {});
-    }, 2000);
+    }, 2500);
   }
 
   es.onerror = function() {

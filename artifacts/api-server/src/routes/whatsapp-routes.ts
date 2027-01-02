@@ -88,6 +88,8 @@ router.get('/api/whatsapp/events', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  // Sem isto o nginx segura os eventos e o QR Code não chega na tela
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   // Send QR/code immediately if available (page may have rendered before they were ready).
@@ -168,9 +170,9 @@ router.post('/whatsapp/initialize', requireAuth, async (req: Request, res: Respo
   // Fire-and-forget — respond immediately; initialization runs in the background.
   // Awaiting client.initialize() would block this HTTP request for 30-150 s.
   if (method === 'phone') {
-    void initializeClient(tenantId, { method: 'phone', phoneNumber: phone_number ?? '' });
+    void initializeClient(tenantId, { method: 'phone', phoneNumber: phone_number ?? '', fresh: true });
   } else {
-    void initializeClient(tenantId, { method: 'qr' });
+    void initializeClient(tenantId, { method: 'qr', fresh: true });
   }
   if (isAjax) { res.json({ ok: true, success: 'Inicializando WhatsApp… aguarde o QR Code.' }); return; }
   res.redirect('/whatsapp');
@@ -183,7 +185,7 @@ router.post('/whatsapp/restart', requireAuth, async (req: Request, res: Response
   // Never await initializeClient here — it would block the HTTP response.
   await destroyClient(tid, true);
   // Fire re-init in background BEFORE responding so status is 'initializing' by the time the page reloads
-  setTimeout(() => { void initializeClient(tid); }, 1000);
+  setTimeout(() => { void initializeClient(tid, { method: 'qr', fresh: true }); }, 1000);
   if (isAjax) { res.json({ ok: true, success: 'Sessão reiniciada! Aguarde o QR Code.' }); return; }
   res.redirect('/whatsapp');
 });

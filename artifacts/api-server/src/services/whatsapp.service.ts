@@ -33,6 +33,8 @@ interface WhatsAppState {
   reconnectTimeout: NodeJS.Timeout | null;
   lastConnectedAt: Date | null;
   lastDisconnectedAt: Date | null;
+  dropTimeout: NodeJS.Timeout | null;
+  resetAt: number;
 }
 
 function defaultState(): WhatsAppState {
@@ -58,6 +60,8 @@ function defaultState(): WhatsAppState {
     reconnectTimeout: null,
     lastConnectedAt: null,
     lastDisconnectedAt: null,
+    dropTimeout: null,
+    resetAt: 0,
   };
 }
 
@@ -77,7 +81,191 @@ export function cancelPendingReconnect(tenantId: number): void {
   state.reconnecting = false;
 }
 
-const backoffDelays = [5000, 15000, 30000, 60000, 300000];
+// A Evolution API já se reconecta sozinha. Estes intervalos só servem para conferir
+// se ela conseguiu; nunca abrimos uma segunda conexão enquanto ela está tentando.
+const backoffDelays = [15000, 30000, 60000, 120000, 300000];
+const DROP_GRACE_MS = 25_000;
+const RESET_EVENT_WINDOW_MS = 15_000;
+const PAIRING_POLL_MS = 3_000;
+const PAIRING_CODE_TIMEOUT_MS = 60_000;
+const PAIRING_TOTAL_TIMEOUT_MS = 5 * 60_000;
+const MAX_MISSING_INSTANCE_ATTEMPTS = 4;
+const CODE_ERROR_MESSAGE = 'Não foi possível gerar o código agora. Tente novamente em instantes.';
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function isPairing(state: WhatsAppState): boolean {
+  return !state.wasAuthenticated &&
+    (state.status === 'initializing' || state.status === 'qr_ready' || state.status === 'code_ready');
+}
+
+function clearDropTimeout(state: WhatsAppState): void {
+  if (state.dropTimeout) {
+    clearTimeout(state.dropTimeout);
+    state.dropTimeout = null;
+  }
+}
+
+async function markReady(tenantId: number, wuid?: unknown): Promise<void> {
+  const state = getState(tenantId);
+  const events = getEventsForTenant(tenantId);
+  state.status = 'ready';
+  state.phoneNumber = wuid ? String(wuid).split('@')[0] ?? state.phoneNumber : state.phoneNumber;
+  state.lastError = null;
+  state.qrCode = null;
+  state.qrCodeDataUrl = null;
+  state.pairingCode = null;
+  state.wasAuthenticated = true;
+  state.healthFailures = 0;
+  state.reconnectAttempts = 0;
+  state.lastConnectedAt = new Date();
+  clearDropTimeout(state);
+  cancelPendingReconnect(tenantId);
+  events.emit('ready');
+  events.emit('status', state.status);
+  const { backupSession } = await import('../lib/session-backup.js');
+  await backupSession(tenantId);
+}
+
+/**
+ * Oscilação curta: a Evolution costuma voltar sozinha em segundos. Só mostramos
+ * "desconectado" se ela continuar fora depois da tolerância.
+ */
+function handleConnectionDrop(tenantId: number): void {
+  const state = getState(tenantId);
+  if (state.status !== 'ready' || state.manualDisconnect || state.dropTimeout) return;
+  state.lastDisconnectedAt = new Date();
+  state.dropTimeout = setTimeout(async () => {
+    state.dropTimeout = null;
+    if (state.status !== 'ready' || state.manualDisconnect) return;
+    try {
+      const conn = await evolutionRequest('GET', `/instance/connectionState/tenant_${tenantId}`);
+      if (conn?.instance?.state === 'open') return;
+    } catch (err) {
+      logger.warn({ tenantId, err: String(err) }, '[RECONNECT] Falha ao conferir queda de conexão');
+    }
+    if (state.status !== 'ready' || state.manualDisconnect) return;
+    state.status = 'disconnected';
+    getEventsForTenant(tenantId).emit('status', state.status);
+    void scheduleAutoReconnect(tenantId);
+  }, DROP_GRACE_MS);
+}
+
+/** Aplica o QR ou o código de 8 dígitos, conforme o método escolhido. Devolve true se há algo para mostrar. */
+async function applyPairingData(tenantId: number, raw: any): Promise<boolean> {
+  const state = getState(tenantId);
+  const events = getEventsForTenant(tenantId);
+  const qr = raw?.qrcode && typeof raw.qrcode === 'object' ? raw.qrcode : raw;
+  if (!qr) return false;
+
+  if (state.authMethod === 'phone') {
+    const code = qr.pairingCode;
+    if (!code) return false;
+    if (state.status === 'code_ready' && state.pairingCode === code) return true;
+    state.status = 'code_ready';
+    state.pairingCode = String(code);
+    state.qrCode = null;
+    state.qrCodeDataUrl = null;
+    events.emit('code', state.pairingCode);
+    events.emit('status', state.status);
+    logger.info({ tenantId }, '[PAIRING] Código de pareamento pronto');
+    return true;
+  }
+
+  const text = typeof qr.code === 'string' ? qr.code : typeof raw?.qrcode === 'string' ? raw.qrcode : '';
+  let dataUrl: string | null = null;
+  if (qr.base64) {
+    const b64 = String(qr.base64);
+    dataUrl = b64.startsWith('data:image') ? b64 : `data:image/png;base64,${b64}`;
+  } else if (text) {
+    const { default: QRCode } = await import('qrcode');
+    dataUrl = await QRCode.toDataURL(text);
+  }
+  if (!dataUrl) return false;
+  if (state.status === 'qr_ready' && state.qrCodeDataUrl === dataUrl) return true;
+  state.status = 'qr_ready';
+  state.qrCodeDataUrl = dataUrl;
+  state.qrCode = text;
+  events.emit('qr', state.qrCode);
+  events.emit('status', state.status);
+  logger.info({ tenantId }, '[PAIRING] QR Code pronto');
+  return true;
+}
+
+/**
+ * Acompanha o pareamento direto na Evolution, sem depender do webhook: busca o
+ * código quando fica pronto, renova quando expira e percebe a conexão na hora.
+ */
+async function watchPairing(tenantId: number, attemptId: string): Promise<void> {
+  const state = getState(tenantId);
+  const instanceName = `tenant_${tenantId}`;
+  const startedAt = Date.now();
+  const active = () => state.instanceId === attemptId && !state.manualDisconnect && isPairing(state);
+
+  while (active()) {
+    await sleep(PAIRING_POLL_MS);
+    if (!active()) return;
+    try {
+      const conn = await evolutionRequest('GET', `/instance/connectionState/${instanceName}`);
+      if (!active()) return;
+      const waState = conn?.instance?.state;
+      if (waState === 'open') {
+        await markReady(tenantId, conn?.instance?.wuid);
+        startTrial(tenantId);
+        return;
+      }
+      // Em 'connecting' o /connect apenas devolve o código atual (não abre outra conexão).
+      if (waState === 'connecting') {
+        const res = await evolutionRequest('GET', `/instance/connect/${instanceName}`);
+        if (!active()) return;
+        await applyPairingData(tenantId, res);
+      }
+    } catch (err) {
+      logger.warn({ tenantId, err: String(err) }, '[PAIRING] Falha ao consultar pareamento');
+    }
+    if (!active()) return;
+
+    const elapsed = Date.now() - startedAt;
+    const noCode = state.status === 'initializing' && elapsed > PAIRING_CODE_TIMEOUT_MS;
+    if (noCode || elapsed > PAIRING_TOTAL_TIMEOUT_MS) {
+      logger.warn({ tenantId, noCode }, '[PAIRING] Pareamento encerrado sem conexão');
+      await removeInstance(tenantId);
+      if (!active()) return;
+      state.status = 'disconnected';
+      state.qrCode = null;
+      state.qrCodeDataUrl = null;
+      state.pairingCode = null;
+      state.lastError = noCode ? CODE_ERROR_MESSAGE : 'O código expirou. Gere um novo para conectar.';
+      getEventsForTenant(tenantId).emit('status', state.status);
+      return;
+    }
+  }
+}
+
+function startTrial(tenantId: number): void {
+  void import('../lib/trial.js')
+    .then(({ startTrialClock }) => startTrialClock(tenantId))
+    .catch((err) => logger.warn({ err, tenantId }, 'Falha ao iniciar cronômetro de teste gratuito'));
+}
+
+/** Remove a instância. A Evolution v1 recusa apagar uma instância aberta, então faz logout antes. */
+async function removeInstance(tenantId: number): Promise<void> {
+  const instanceName = `tenant_${tenantId}`;
+  const state = getState(tenantId);
+  state.resetAt = Date.now();
+  try {
+    const conn = await evolutionRequest('GET', `/instance/connectionState/${instanceName}`);
+    if (conn?.instance?.state === 'open') {
+      await evolutionRequest('DELETE', `/instance/logout/${instanceName}`);
+      await sleep(2000);
+    }
+    await evolutionRequest('DELETE', `/instance/delete/${instanceName}`);
+  } catch (err) {
+    if (err instanceof EvolutionApiError && err.status === 404) return;
+    logger.error({ err: String(err), tenantId }, 'Erro ao remover instância na Evolution API');
+  }
+  state.resetAt = Date.now();
+}
 
 export async function scheduleAutoReconnect(tenantId: number): Promise<void> {
   const state = getState(tenantId);
@@ -100,29 +288,6 @@ export async function scheduleAutoReconnect(tenantId: number): Promise<void> {
     return;
   }
 
-  try {
-    const instanceName = `tenant_${tenantId}`;
-    const conn = await evolutionRequest('GET', `/instance/connectionState/${instanceName}`);
-    const waState = conn?.instance?.state;
-    if (waState === 'open') {
-      state.status = 'ready';
-      state.phoneNumber = conn?.instance?.wuid ? String(conn.instance.wuid).split('@')[0] : state.phoneNumber;
-      state.lastError = null;
-      state.healthFailures = 0;
-      state.reconnectAttempts = 0;
-      state.wasAuthenticated = true;
-      state.lastConnectedAt = new Date();
-      cancelPendingReconnect(tenantId);
-      const { backupSession } = await import('../lib/session-backup.js');
-      await backupSession(tenantId);
-      events.emit('ready');
-      events.emit('status', state.status);
-      return;
-    }
-  } catch (err) {
-    logger.warn({ tenantId, err: String(err) }, '[RECONNECT] Não foi possível consultar connectionState');
-  }
-
   const attemptIdx = Math.min(state.reconnectAttempts, backoffDelays.length - 1);
   const delay = backoffDelays[attemptIdx]!;
   state.reconnectAttempts++;
@@ -136,7 +301,7 @@ export async function scheduleAutoReconnect(tenantId: number): Promise<void> {
     state.reconnectTimeout = null;
     state.reconnecting = false;
     try {
-      await initializeClient(tenantId, { method: state.authMethod || 'qr' });
+      await initializeClient(tenantId);
     } catch (err) {
       logger.error({ tenantId, err: String(err) }, '[RECONNECT] Falha na tentativa de reconexão');
       if (!state.manualDisconnect && state.status !== 'ready') {
@@ -162,7 +327,10 @@ export function supportsPairingCode(): boolean {
 }
 
 function sanitizePhone(raw: string): string {
-  return (raw || '').replace(/\D/g, '');
+  const digits = (raw || '').replace(/\D/g, '').replace(/^0+/, '');
+  // Número brasileiro digitado só com DDD: completa com o 55
+  if (digits.length === 10 || (digits.length === 11 && digits[2] === '9')) return `55${digits}`;
+  return digits;
 }
 
 function getMimeType(filePath: string): string {
@@ -325,12 +493,15 @@ async function evolutionRequest<T = any>(
 export interface InitializeOptions {
   method?: AuthMethod;
   phoneNumber?: string;
+  /** true = a pessoa pediu um código novo; false = restaurar/reconectar a sessão salva */
+  fresh?: boolean;
 }
 
 export async function initializeClient(tenantId: number, options: InitializeOptions = {}): Promise<void> {
   const state = getState(tenantId);
   const events = getEventsForTenant(tenantId);
   const method: AuthMethod = options.method ?? 'qr';
+  const fresh = options.fresh === true;
 
   if (state.status === 'initializing' && isInitializingStale(state)) {
     logger.warn({ tenantId, initializingAt: state.initializingAt }, '[INSTANCE] Estado initializing expirado — resetando para permitir nova conexão');
@@ -343,7 +514,8 @@ export async function initializeClient(tenantId: number, options: InitializeOpti
   }
 
   cancelPendingReconnect(tenantId);
-  logger.info({ method, tenantId }, '[PASSO 1] Inicializando cliente WhatsApp via Evolution API');
+  clearDropTimeout(state);
+  logger.info({ method, fresh, tenantId }, '[PASSO 1] Inicializando cliente WhatsApp via Evolution API');
 
   try {
     state.status = 'initializing';
@@ -352,15 +524,25 @@ export async function initializeClient(tenantId: number, options: InitializeOpti
     state.manualDisconnect = false;
     state.authMethod = method;
     state.pairingCode = null;
-    state.pairingPhone = method === 'phone' ? options.phoneNumber ?? null : null;
+    state.pairingPhone = method === 'phone' ? sanitizePhone(options.phoneNumber ?? '') : null;
+    state.wasAuthenticated = !fresh;
+    if (fresh) state.reconnectAttempts = 0;
     state.qrCode = null;
     state.qrCodeDataUrl = null;
 
     const { randomUUID } = await import('crypto');
-    state.instanceId = randomUUID();
+    const attemptId = randomUUID();
+    state.instanceId = attemptId;
     state.instanceCreatedAt = new Date().toISOString();
 
     events.emit('status', state.status);
+
+    if (fresh && method === 'phone' && state.pairingPhone!.length < 10) {
+      state.status = 'disconnected';
+      state.lastError = 'Informe o número com DDD para gerar o código.';
+      events.emit('status', state.status);
+      return;
+    }
 
     const instanceName = `tenant_${tenantId}`;
 
@@ -381,85 +563,73 @@ export async function initializeClient(tenantId: number, options: InitializeOpti
       }
     }
 
+    // Cancelado ou substituído por outra tentativa enquanto consultava
+    const superseded = () => state.instanceId !== attemptId || state.manualDisconnect;
+    if (superseded()) return;
+
     if (exists && waState === 'open') {
-      // Ensure webhook stays configured (best-effort) so existing open instances heal after deploys
+      // Mantém o webhook configurado (best-effort) em instâncias que já estavam abertas
       await configureWebhook(tenantId, instanceName, true);
-      state.status = 'ready';
-      state.phoneNumber = connWuid || state.phoneNumber;
-      state.wasAuthenticated = true;
-      state.healthFailures = 0;
-      state.reconnectAttempts = 0;
-      state.lastConnectedAt = new Date();
-      state.lastError = null;
-      const { backupSession } = await import('../lib/session-backup.js');
-      await backupSession(tenantId);
-      events.emit('ready');
-      events.emit('status', state.status);
+      if (superseded()) return;
+      await markReady(tenantId, connWuid);
       logger.info({ tenantId }, 'Instância já estava aberta na Evolution API');
       return;
     }
 
-    // 2. Create the instance if it doesn't exist
-    if (!exists) {
-      logger.info({ tenantId, apiVersion: isEvolutionV2() ? 'v2' : 'v1' }, 'Criando nova instância na Evolution API');
-      await evolutionRequest('POST', '/instance/create', {
-        instanceName,
-        qrcode: true,
-        ...(isEvolutionV2() ? { integration: 'WHATSAPP-BAILEYS' } : {}),
-      });
-    }
-
-    // 3. Configure the webhook url dynamically (best-effort so connection can still proceed)
-    await configureWebhook(tenantId, instanceName, true);
-
-    // 4. Connect to trigger QR / Pairing code generation
-    let connectUrl = `/instance/connect/${instanceName}`;
-    if (method === 'phone' && options.phoneNumber) {
-      connectUrl += `?number=${sanitizePhone(options.phoneNumber)}`;
-    }
-
-    logger.info({ tenantId, connectUrl }, 'Iniciando conexão da instância');
-    const connectRes = await evolutionRequest('GET', connectUrl);
-
-    const qrBase64 = connectRes?.base64 || connectRes?.qrcode?.base64;
-    const qrCodeText = connectRes?.code || connectRes?.qrcode?.code || '';
-
-    if (qrBase64) {
-      state.status = 'qr_ready';
-      state.qrCodeDataUrl = qrBase64.startsWith('data:image') ? qrBase64 : `data:image/png;base64,${qrBase64}`;
-      state.qrCode = qrCodeText;
-      events.emit('qr', state.qrCode);
-      events.emit('status', state.status);
-      logger.info({ tenantId }, 'QR Code recebido com sucesso da Evolution API v1.8.2');
-    } else if (connectRes?.pairingCode || connectRes?.qrcode?.pairingCode) {
-      state.status = 'code_ready';
-      state.pairingCode = connectRes?.pairingCode || connectRes?.qrcode?.pairingCode;
-      events.emit('code', state.pairingCode);
-      events.emit('status', state.status);
-      logger.info({ tenantId }, 'Pairing Code recebido com sucesso da Evolution API');
-    } else if (connectRes?.instance?.status === 'connected' || connectRes?.instance?.state === 'open') {
-      state.status = 'ready';
-      state.wasAuthenticated = true;
-      state.healthFailures = 0;
-      state.reconnectAttempts = 0;
-      state.lastConnectedAt = new Date();
-      const { backupSession } = await import('../lib/session-backup.js');
-      await backupSession(tenantId);
-      events.emit('ready');
-      events.emit('status', state.status);
-    } else {
-      logger.warn({ tenantId, connectRes }, 'Resposta inesperada ao conectar — liberando estado initializing');
+    // ── Restaurar/reconectar sessão salva ─────────────────────────────────
+    if (!fresh) {
+      if (!exists && state.reconnectAttempts >= MAX_MISSING_INSTANCE_ATTEMPTS) {
+        logger.warn({ tenantId }, '[RECONNECT] Sessão não existe mais na Evolution — é preciso parear de novo');
+        state.status = 'disconnected';
+        state.wasAuthenticated = false;
+        state.lastError = 'Sessão encerrada. Gere um novo código para conectar.';
+        events.emit('status', state.status);
+        return;
+      }
+      if (exists) {
+        await configureWebhook(tenantId, instanceName, true);
+        // Só 'close' precisa de ajuda. Em 'connecting' a Evolution já está tentando,
+        // e abrir outra conexão faria uma derrubar a outra.
+        if (waState === 'close') await evolutionRequest('GET', `/instance/connect/${instanceName}`);
+      }
+      // O webhook pode ter avisado 'open' ou um QR novo enquanto esperávamos
+      if (superseded() || state.status !== 'initializing') return;
       state.status = 'disconnected';
-      state.lastError = 'Resposta inesperada da Evolution API ao iniciar conexão.';
-      events.emit('status', state.status);
+      void scheduleAutoReconnect(tenantId);
+      return;
     }
+
+    // ── Pareamento novo: começa de uma instância limpa ────────────────────
+    // Uma instância antiga guarda credenciais vencidas ou o método anterior, e aí
+    // o QR/código nunca aparece.
+    if (exists) {
+      await removeInstance(tenantId);
+      await sleep(2500);
+      if (superseded()) return;
+    }
+
+    logger.info({ tenantId, method, apiVersion: isEvolutionV2() ? 'v2' : 'v1' }, 'Criando nova instância na Evolution API');
+    const created = await evolutionRequest('POST', '/instance/create', {
+      instanceName,
+      qrcode: true,
+      // O número precisa ir já na criação; depois dela a Evolution só gera QR
+      ...(method === 'phone' ? { number: state.pairingPhone } : {}),
+      ...(isEvolutionV2() ? { integration: 'WHATSAPP-BAILEYS' } : {}),
+    }, 45_000);
+    if (superseded()) return;
+    await configureWebhook(tenantId, instanceName, true);
+    if (superseded()) return;
+    if (isPairing(state)) await applyPairingData(tenantId, created);
+    void watchPairing(tenantId, attemptId);
 
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     logger.error({ err: errMsg, tenantId }, 'Falha ao inicializar cliente WhatsApp via Evolution API');
+    if (state.manualDisconnect) return;
     state.status = 'disconnected';
-    state.lastError = errMsg;
+    state.lastError = fresh ? CODE_ERROR_MESSAGE : null;
     events.emit('status', state.status);
+    if (!fresh) void scheduleAutoReconnect(tenantId);
   }
 }
 
@@ -468,12 +638,12 @@ export async function destroyClient(tenantId: number, forceDelete = false): Prom
   const events = getEventsForTenant(tenantId);
   state.manualDisconnect = true;
   cancelPendingReconnect(tenantId);
+  clearDropTimeout(state);
 
   if (forceDelete) {
     try {
-      const instanceName = `tenant_${tenantId}`;
       logger.info({ tenantId }, 'Destruindo/desconectando instância na Evolution API');
-      await evolutionRequest('DELETE', `/instance/delete/${instanceName}`);
+      await removeInstance(tenantId);
       const { deleteSessionBackup } = await import('../lib/session-backup.js');
       await deleteSessionBackup(tenantId);
     } catch (err) {
@@ -490,13 +660,14 @@ export async function destroyClient(tenantId: number, forceDelete = false): Prom
   state.pairingCode = null;
   state.phoneNumber = null;
   state.userName = null;
+  state.lastError = null;
   events.emit('status', state.status);
 }
 
 export async function restartClient(tenantId: number): Promise<void> {
   await destroyClient(tenantId, true);
   await new Promise<void>((resolve) => setTimeout(resolve, 2000));
-  await initializeClient(tenantId);
+  await initializeClient(tenantId, { method: 'qr', fresh: true });
 }
 
 export async function sendMessage(tenantId: number, chatId: string, message: string): Promise<void> {
@@ -873,7 +1044,7 @@ async function checkTenantHealth(tenantId: number): Promise<void> {
   const state = getState(tenantId);
   if (state.manualDisconnect || state.status === 'auth_failure') return;
 
-  if (state.status === 'initializing' && isInitializingStale(state)) {
+  if (state.status === 'initializing' && !isPairing(state) && isInitializingStale(state)) {
     logger.warn({ tenantId, initializingAt: state.initializingAt }, '[WATCHDOG] Estado initializing expirado — resetando para disconnected');
     state.status = 'disconnected';
   }
@@ -882,33 +1053,17 @@ async function checkTenantHealth(tenantId: number): Promise<void> {
     const instanceName = `tenant_${tenantId}`;
     const conn = await evolutionRequest('GET', `/instance/connectionState/${instanceName}`);
     const waState = conn?.instance?.state;
-    const events = getEventsForTenant(tenantId);
     state.healthFailures = 0;
 
     if (waState === 'open') {
       if (state.status !== 'ready') {
-        state.status = 'ready';
-        state.phoneNumber = conn?.instance?.wuid ? String(conn.instance.wuid).split('@')[0] : state.phoneNumber;
-        state.lastError = null;
-        state.reconnectAttempts = 0;
-        state.wasAuthenticated = true;
-        state.lastConnectedAt = new Date();
-        cancelPendingReconnect(tenantId);
-        const { backupSession } = await import('../lib/session-backup.js');
-        await backupSession(tenantId);
-        events.emit('ready');
-        events.emit('status', state.status);
+        await markReady(tenantId, conn?.instance?.wuid);
         logger.info({ tenantId }, '[WATCHDOG] Estado da instância sincronizado para ready');
       }
     } else if (waState === 'close' || waState === 'disconnected') {
       if (state.status === 'ready') {
-        state.status = 'disconnected';
-        state.lastDisconnectedAt = new Date();
-        events.emit('status', state.status);
-        logger.info({ tenantId }, '[WATCHDOG] Queda de conexão detectada. Disparando reconexão automática');
-        if (state.wasAuthenticated && !state.manualDisconnect) {
-          void scheduleAutoReconnect(tenantId);
-        }
+        logger.info({ tenantId }, '[WATCHDOG] Queda de conexão detectada');
+        handleConnectionDrop(tenantId);
       } else if (
         state.status === 'disconnected' &&
         state.wasAuthenticated &&
@@ -976,86 +1131,57 @@ export async function handleWebhookEvent(payload: any): Promise<void> {
   if (normalizedEvent === 'connection.update') {
     const waState = data?.state;
     if (waState === 'open') {
-      state.status = 'ready';
-      state.phoneNumber = data?.wuid ? String(data.wuid).split('@')[0] : state.phoneNumber;
-      state.lastError = null;
+      if (state.manualDisconnect) return;
+      await markReady(tenantId, data?.wuid);
+      logger.info({ tenantId }, '[WEBHOOK] Conexão com o WhatsApp estabelecida!');
+      startTrial(tenantId);
+    } else if (waState === 'connecting') {
+      // Etapa normal da Evolution (pareamento ou retomada). Não apaga o código da tela
+      // nem derruba o status; se não voltar a 'open', a tolerância trata como queda.
+      handleConnectionDrop(tenantId);
+    } else if (waState === 'refused') {
+      if (!isPairing(state)) return;
+      state.status = 'disconnected';
       state.qrCode = null;
       state.qrCodeDataUrl = null;
       state.pairingCode = null;
-      state.wasAuthenticated = true;
-      state.healthFailures = 0;
-      state.reconnectAttempts = 0;
-      state.lastConnectedAt = new Date();
-      cancelPendingReconnect(tenantId);
-
-      // Auto-backup session marker so we know to auto-start this tenant on boot
-      const { backupSession } = await import('../lib/session-backup.js');
-      await backupSession(tenantId);
-
-      events.emit('ready');
-      events.emit('status', state.status);
-      logger.info({ tenantId }, '[WEBHOOK] Conexão com o WhatsApp estabelecida!');
-
-      // Start trial clock if trial subscription is active
-      void import('../lib/trial.js')
-        .then(({ startTrialClock }) => startTrialClock(tenantId))
-        .catch((err) => logger.warn({ err, tenantId }, 'Falha ao iniciar cronômetro de teste gratuito'));
-
-    } else if (waState === 'connecting') {
-      state.status = 'initializing';
-      state.initializingAt = new Date();
+      state.lastError = 'O código expirou. Gere um novo para conectar.';
       events.emit('status', state.status);
     } else if (waState === 'close' || waState === 'disconnected') {
       const reason = data?.statusReason;
-      state.phoneNumber = null;
-      state.userName = null;
-      state.qrCode = null;
-      state.qrCodeDataUrl = null;
-      state.pairingCode = null;
-      state.lastDisconnectedAt = new Date();
 
       if (isLogoutStatusReason(reason)) {
+        // Eco da limpeza que nós mesmos fizemos antes de gerar um código novo
+        if (state.manualDisconnect || Date.now() - state.resetAt < RESET_EVENT_WINDOW_MS) return;
         state.status = 'auth_failure';
         state.wasAuthenticated = false;
+        state.phoneNumber = null;
+        state.userName = null;
+        state.qrCode = null;
+        state.qrCodeDataUrl = null;
+        state.pairingCode = null;
+        state.lastDisconnectedAt = new Date();
         state.lastError = 'Sessão desconectada no celular (401). Escaneie o QR Code novamente.';
+        clearDropTimeout(state);
         cancelPendingReconnect(tenantId);
+        events.emit('status', state.status);
         const { deleteSessionBackup } = await import('../lib/session-backup.js');
         await deleteSessionBackup(tenantId);
-        events.emit('status', state.status);
         logger.warn({ tenantId, statusReason: reason }, '[WEBHOOK] Logout explícito detectado (401) — reconexão automática desativada');
         return;
       }
 
-      state.status = 'disconnected';
-      events.emit('status', state.status);
-      logger.info({ tenantId, statusReason: reason }, '[WEBHOOK] Conexão com o WhatsApp encerrada/fechada');
-
-      if (state.wasAuthenticated && !state.manualDisconnect) {
-        void scheduleAutoReconnect(tenantId);
-      }
+      logger.info({ tenantId, statusReason: reason, status: state.status }, '[WEBHOOK] Conexão oscilou — aguardando a Evolution retomar');
+      handleConnectionDrop(tenantId);
     }
   } else if (normalizedEvent === 'qrcode.updated') {
-    const qrCode = data?.qrcode?.code || data?.qrcode;
-    if (data?.qrcode?.base64) {
-      const b64 = String(data.qrcode.base64);
-      state.status = 'qr_ready';
-      state.qrCodeDataUrl = b64.startsWith('data:image') ? b64 : `data:image/png;base64,${b64}`;
-      state.qrCode = qrCode || '';
-      events.emit('qr', state.qrCode);
-      events.emit('status', state.status);
-      logger.info({ tenantId }, '[WEBHOOK] QR Code atualizado via base64');
-    } else if (qrCode) {
-      state.status = 'qr_ready';
-      state.qrCode = qrCode;
-      try {
-        const qrcode = (globalThis as any).require ? (globalThis as any).require('qrcode') : await import('qrcode');
-        state.qrCodeDataUrl = await qrcode.toDataURL(qrCode);
-        events.emit('qr', qrCode);
-        events.emit('status', state.status);
-        logger.info({ tenantId }, '[WEBHOOK] QR Code gerado localmente a partir da string');
-      } catch (err) {
-        logger.error({ err, tenantId }, '[WEBHOOK ERR] Falha ao gerar QR data URL');
-      }
+    if (state.manualDisconnect || state.status === 'ready' || !data?.qrcode) return;
+    if (!isPairing(state)) {
+      // QR novo fora de um pareamento: a sessão salva não vale mais. Para de tentar reconectar.
+      state.wasAuthenticated = false;
+      state.authMethod = 'qr';
+      cancelPendingReconnect(tenantId);
     }
+    await applyPairingData(tenantId, data);
   }
 }
